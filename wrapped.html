@@ -175,7 +175,8 @@ html.still #bpause{display:none}
 @keyframes cw{from{transform:scale(.3);opacity:0}}
 .clock path.night{fill:var(--a)}
 .clock path.sel{fill:var(--b)}
-.clock text{font:700 7.2px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;fill:var(--fg);letter-spacing:.06em;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.clock text{font:700 7.2px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;fill:var(--fg);letter-spacing:.06em}
+.clock text.m{stroke:var(--bg);stroke-width:5px;stroke-linejoin:round} /* a mask under each label, drawn first: Safari paints strokes glyph by glyph, over the previous one */
 .clock .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
 .clock .mid b{font-size:2.9em;font-weight:800;font-stretch:75%;line-height:.9;letter-spacing:-.03em}
 .clock .mid span{font:700 .78em/1.45 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;margin-top:.35em}
@@ -499,7 +500,7 @@ const dmax=Math.max(...D.dow);
 S.push({t:'cobalt',c:'c4',d:13,k:'The clock',h:`
   <h2 class="big r" style="--i:1">${rich(C.clockTitle)}</h2>
   <div class="clock r pop" style="--i:2" data-i><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="66"/>${wedges}
-    <text x="100" y="7" text-anchor="middle">12A</text><text x="100" y="198" text-anchor="middle">12P</text><text x="196" y="102" text-anchor="end">6A</text><text x="4" y="102">6P</text></svg>
+    ${['class="m" aria-hidden="true"',''].map(m=>`<text ${m} x="100" y="7" text-anchor="middle">12A</text><text ${m} x="100" y="198" text-anchor="middle">12P</text><text ${m} x="196" y="102" text-anchor="end">6A</text><text ${m} x="4" y="102">6P</text>`).join('')}</svg>
     <div class="mid" aria-live="polite"><b id="ch"></b><span id="cc"></span></div></div>
   <p class="hint r" style="--i:3">Tap or drag around the clock.</p>
   <div class="two">
