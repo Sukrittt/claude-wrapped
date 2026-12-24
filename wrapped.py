@@ -7,23 +7,26 @@
 
 Standard library only. Reads local files, never writes to them, never touches the network.
 """
-import argparse, calendar, collections, datetime as dt, glob, json, os, random, re, sqlite3, statistics, sys
+import argparse, calendar, collections, datetime as dt, functools, glob, json, os, random, re, sqlite3, statistics, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLAUDE = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
 T3DB = os.path.expanduser('~/.t3/userdata/statev2.sqlite')
 Count = collections.Counter
+open = functools.partial(open, encoding='utf-8', errors='replace')   # not the default on Windows; prompts can hold half an emoji
 
 # ---------------------------------------------------------------- reading
 
 def rows(path):
-    with open(path, errors='replace') as f:
+    with open(path) as f:
         for line in f:
             try: r = json.loads(line)
             except ValueError: continue
             if isinstance(r, dict): yield r
 
-def iso(s): return dt.datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
+def iso(s):
+    try: return dt.datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
+    except (ValueError, AttributeError): return 86400      # unreadable: lands in 1970, so in no year anyone asks for
 
 def model_name(m):
     """claude-opus-5-5 -> Opus 5.5, claude-3-5-sonnet-20241022 -> Sonnet 3.5; anything else is left as it is."""
@@ -41,7 +44,7 @@ def from_history():
     out = []
     path = CLAUDE + '/history.jsonl'
     for r in rows(path) if os.path.exists(path) else ():
-        text, ts = r.get('display') or '', (r.get('timestamp') or 0) / 1000
+        text, ts = str(r.get('display') or ''), max((r.get('timestamp') or 0) / 1000, 86400)
         project = os.path.basename((r.get('project') or '').rstrip('/')) or 'home'
         sid = r.get('sessionId') or f'{project} {dt.date.fromtimestamp(ts)}'   # old rows have no session: one per project and day
         out.append(prompt(ts, sid, text, project, images=len(re.findall(r'\[Image #\d+\]', text))))
@@ -74,7 +77,8 @@ def from_transcripts(skip_t3):
                 if last and msg.get('id') not in seen and any(b.get('type') == 'text' for b in msg.get('content') or [] if isinstance(b, dict)):
                     seen.add(msg.get('id')); last['replies'] += 1
             if kind != 'user' or r.get('isCompactSummary') or r.get('promptSource') == 'system': continue
-            if (r.get('origin') or {}).get('kind') not in (None, 'human'): continue        # task notifications and the like
+            origin = r.get('origin')
+            if (origin.get('kind') if isinstance(origin, dict) else origin) not in (None, 'human'): continue        # task notifications and the like
             if entry.startswith('sdk') or (skip_t3 and entry == 't3-code'): continue       # scripts and `claude -p`; T3 Code is read from its own database
             body = msg.get('content')
             blocks = [{'type': 'text', 'text': body}] if isinstance(body, str) else [b for b in body or [] if isinstance(b, dict)]
@@ -409,19 +413,19 @@ def test():
         CLAUDE = tmp; os.makedirs(tmp + '/projects/p')
         at = lambda mo, d, h, mi=0: dt.datetime(2026, mo, d, h, mi).timestamp()
         typed = [(at(3, 1 + i % 20, i % 24, i % 60), f'fix the login button number {i}') for i in range(60)]
-        noise = [(at(3, 2, 5), '/compact'), (at(3, 2, 6), '!ls'), (at(3, 2, 7), 'http://x/callback?code=1'), (dt.datetime(2025, 3, 2).timestamp(), 'last year')]
+        noise = [(at(3, 2, 5), '/compact'), (at(3, 2, 8), 'half \ud83d emoji'), (0, 'no date'), (at(3, 2, 6), '!ls'), (at(3, 2, 7), 'http://x/callback?code=1'), (dt.datetime(2025, 3, 2).timestamp(), 'last year')]
         with open(tmp + '/history.jsonl', 'w') as f:
             for t, s in typed + noise: f.write(json.dumps(dict(display=s, timestamp=t * 1000, project='/w/moss', sessionId='a')) + '\n')
         z = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat().replace('+00:00', 'Z')
         user = lambda t, s, **k: dict(type='user', timestamp=z(t), cwd='/w/fern', entrypoint='claude-vscode', message=dict(content=s)) | k
         with open(tmp + '/projects/p/b.jsonl', 'w') as f:
             for r in [dict(type='ai-title', aiTitle='Fern layout'), user(at(4, 1, 9), 'thanks, that works </script>'), dict(type='assistant', timestamp=z(at(4, 1, 9, 1)), message=dict(id='1', model='claude-opus-5-5', content=[dict(type='text', text='ok')])),
-                      user(at(4, 1, 10), 'meta', isMeta=True), user(at(4, 1, 10), 'side', isSidechain=True), user(at(4, 1, 10), 'summary', isCompactSummary=True), user(at(4, 1, 10), '<command-name>x'),
+                      user(at(4, 1, 10), 'bad date') | dict(timestamp='yesterday'), user(at(4, 1, 10), 'odd origin', origin='robot'), user(at(4, 1, 10), 'meta', isMeta=True), user(at(4, 1, 10), 'side', isSidechain=True), user(at(4, 1, 10), 'summary', isCompactSummary=True), user(at(4, 1, 10), '<command-name>x'),
                       user(at(4, 1, 10), 'ping', origin=dict(kind='task-notification')), user(at(4, 1, 10), 'script', entrypoint='sdk-cli'), user(at(4, 1, 10), [dict(type='tool_result', content='x')])]:
                 f.write(json.dumps(r) + '\n')
         collect(2026, tmp + '/out', 'Test', use_t3=False)
         D = json.load(open(tmp + '/out/wrapped.json')); prompts = [r['text'] for r in rows(tmp + '/out/prompts.jsonl')]
-        assert D['tot']['prompts'] == 61 and D['months'][2] == [60, 0] and D['months'][3] == [0, 1], D['months']
+        assert D['tot']['prompts'] == 62 and D['months'][2] == [61, 0] and D['months'][3] == [0, 1], D['months']
         assert D['models'] == [['Opus 5.5', 1]] and D['tot']['streak'] == 20 and D['vibe'][-1][1] == 1
         assert model_name('claude-3-5-sonnet-20241022') == 'Sonnet 3.5' and model_name('claude-opus-4-20250514') == 'Opus 4' and model_name('gpt-x') == 'gpt-x'
         assert check(D, prompts)[0] == []
@@ -436,6 +440,7 @@ def test():
     print('ok')
 
 if __name__ == '__main__':
+    for s in (sys.stdout, sys.stderr): s.reconfigure(errors='replace')     # old Windows consoles
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = a.add_subparsers(dest='cmd', required=True)
     c = sub.add_parser('collect'); today = dt.date.today()

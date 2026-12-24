@@ -24,7 +24,7 @@ curl -fsSLO https://raw.githubusercontent.com/Sukrittt/claude-wrapped/main/wrapp
 curl -fsSLO https://raw.githubusercontent.com/Sukrittt/claude-wrapped/main/wrapped.py
 ```
 
-Below, `SKILL` is the folder that holds those two files.
+Below, `SKILL` is the folder that holds those two files. On Windows the command may be `python` or `py` instead of `python3`.
 
 ## 1. Collect
 

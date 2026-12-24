@@ -4,7 +4,7 @@ A skill that turns a year of your Claude Code prompts into an interactive, Spoti
 
 ![Eight slides from the example](preview.jpg)
 
-To see it move, download [`wrapped.html`](wrapped.html) and open it in a browser. Robin, Mossy and every prompt in it are made up.
+**[Play the example](https://sukrittt.github.io/claude-wrapped/wrapped.html)**. Robin, Mossy and every prompt in it are made up.
 
 ## Use it
 
