@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<!-- Made with https://github.com/Sukrittt/claude-wrapped -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claude Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.err=1"><!-- non-blocking: a stalled font server must not hold the page -->
+<style>
+/* metric-matched stand-ins for when the web fonts do not load: system faces scaled to the width of the real ones, so nothing reflows */
+@font-face{font-family:"Display Fallback";src:local("HelveticaNeue-CondensedBlack"),local("Helvetica Neue Condensed Black"),local("Arial Narrow Bold"),local("ArialNarrow-Bold");font-weight:800;size-adjust:82%}
+@font-face{font-family:"Serif Fallback";src:local("Georgia Italic"),local("Georgia-Italic");font-style:italic;size-adjust:80%}
+:root{--ink:#14100C;--cream:#F6EDDD;--clay:#E25C2B;--lime:#D2F53C;--cobalt:#2B3AF7;--pink:#FF86B3}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid var(--fg,#fff);outline-offset:3px}
+body{font-family:'Bricolage Grotesque','Helvetica Neue','Bahnschrift','Roboto Condensed',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{display:grid;place-items:center;position:relative}
+.stage{position:relative;width:min(100%,430px);aspect-ratio:9/16;container-type:size;border-radius:26px;overflow:hidden;background:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none;isolation:isolate}
+[hidden]{display:none!important}
+.vh:not(:focus-visible){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* standalone (not embedded): a dark room around the phone-shaped stage */
+html.solo,html.solo body{height:100%;background:#0A0705;overflow:hidden}
+html.solo body{overflow:clip}
+html.solo .wrap{height:100dvh}
+html.solo .stage{z-index:1;width:auto;height:min(100dvh - 28px,920px);max-width:100vw;box-shadow:0 40px 120px -20px #000,0 0 0 1px #ffffff14}
+html.solo .wrap::before,html.solo .wrap::after{content:"";position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(110px);opacity:.5;transition:background 1s}
+html.solo .wrap::before{background:var(--glow,var(--clay));left:-12vmax;top:-14vmax}
+html.solo .wrap::after{background:var(--glow2,var(--cobalt));right:-14vmax;bottom:-16vmax}
+.keys{display:none}
+@media (max-width:560px){html.solo .stage{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}}
+@media (orientation:landscape) and (max-height:480px) and (pointer:coarse){html.solo body::after{content:'Turn your phone upright \21BB';position:fixed;left:24px;top:50%;transform:translateY(-50%);width:170px;font:700 13px/1.5 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:#f6eddd;pointer-events:none}}
+@media (min-width:1100px){html.solo .keys{display:block;position:absolute;z-index:2;top:50%;left:calc(50% + min(100dvh - 28px,920px)*.28125 + 34px);width:170px;font:400 11px/2.4 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#f6eddd88}
+  html.solo .keys b{color:#f6eddd;font-weight:700;border:1px solid #f6eddd44;border-radius:4px;padding:1px 5px;margin-right:4px}}
+
+.deck{position:absolute;inset:0;font-size:min(3.72cqw,2.092cqh)}
+.grain{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:.32;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* chrome: progress + brand + controls */
+.chrome{position:absolute;inset:0 0 auto 0;z-index:20;padding:.9em 1em 0;color:var(--fg);pointer-events:none;transition:color .4s;font-size:min(3.72cqw,2.092cqh)}
+.bars{display:flex;gap:.22em}
+.bars i{flex:1;height:.2em;border-radius:1em;background:color-mix(in srgb,currentColor 26%,transparent);overflow:hidden}
+.bars b{display:block;height:100%;width:0;background:currentColor;border-radius:1em}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-top:.75em}
+.brand{display:flex;align-items:center;gap:.5em;font:700 .7em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+.brand .spark{width:1.5em;height:1.5em;animation:spin 14s linear infinite}
+.ctl{display:flex;gap:.35em;pointer-events:auto}
+.ctl button{width:2.4em;height:2.4em;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,currentColor 14%,transparent)}
+.ctl button:hover{background:color-mix(in srgb,currentColor 26%,transparent)}
+/* Next: a labelled pill that appears whenever a timed slide has stopped (paused, or one of its controls was touched); otherwise it shows on keyboard focus only */
+.ctl #bnext,.ctl #bnext:hover{width:auto;height:3.08em;display:flex;align-items:center;gap:.4em;padding:0 1em;border-radius:99em;background:var(--fg);color:var(--bg);font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+.ctl svg{width:1em;height:1em;fill:currentColor;pointer-events:none} /* the icon is swapped on click; the button itself must stay the event target */
+html.still #bpause{display:none}
+
+/* slides */
+.s{position:absolute;inset:0;padding:5.3em 1.7em 1.8em;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);visibility:hidden;overflow:hidden}
+.s.prev{visibility:visible;z-index:1}
+.s.on{visibility:visible;z-index:2;animation:wipe .75s cubic-bezier(.75,0,.2,1) both}
+.s>.kick{margin-bottom:auto;padding-bottom:.25em}
+.s>:last-child{margin-bottom:auto}
+.s[data-t=ink]{--bg:var(--ink);--fg:var(--cream);--a:var(--clay);--b:var(--lime)}
+.s[data-t=clay]{--bg:var(--clay);--fg:var(--ink);--a:var(--cream);--b:var(--lime)}
+.s[data-t=cream]{--bg:var(--cream);--fg:var(--ink);--a:var(--clay);--b:var(--cobalt)}
+.s[data-t=lime]{--bg:var(--lime);--fg:var(--ink);--a:var(--cobalt);--b:var(--clay)}
+.s[data-t=cobalt]{--bg:var(--cobalt);--fg:var(--cream);--a:var(--lime);--b:var(--pink)}
+.s[data-t=pink]{--bg:var(--pink);--fg:var(--ink);--a:var(--cobalt);--b:var(--cream)}
+/* entrance keyframes leave the end transform unset so each element settles on its own tilt or hover state */
+@keyframes wipe{from{clip-path:circle(0% at var(--ox,50%) var(--oy,100%))}to{clip-path:circle(150% at var(--ox,50%) var(--oy,100%))}}
+@keyframes rise{from{opacity:0;transform:translateY(1.4em)}to{opacity:1}}
+@keyframes pop{0%{opacity:0;transform:scale(.6) rotate(-6deg)}70%{opacity:1;transform:scale(1.06) rotate(1deg)}100%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes up{to{transform:translateY(-50%)}}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(.35em)}}
+.r{opacity:0}
+.s.prev .r{opacity:1} /* the slide being wiped over keeps its content until it is covered */
+.s.on .r{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*95ms + 380ms)}
+.s.on .r.pop{animation-name:pop}
+
+.kick{font:700 .78em/1.3 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.15em;text-transform:uppercase}
+.big{font-family:'Bricolage Grotesque','Display Fallback','Helvetica Neue','Bahnschrift','Roboto Condensed','Arial Narrow',sans-serif;font-weight:800;font-stretch:75%;line-height:.86;letter-spacing:-.026em;text-transform:uppercase}
+.serif{font-family:'Instrument Serif','Serif Fallback',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;line-height:1}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.lede{font-size:1.18em;line-height:1.28;font-weight:500;letter-spacing:-.01em}
+.fine{font:400 .78em/1.45 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;opacity:.86}
+.hint{font:700 .8em/1.4 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.hint::before{content:"✳ "}
+.spark{fill:currentColor;display:block}
+.grow1{flex:1}
+.gap{flex:0 1 1.1em}
+.bd{font-weight:800} .rc{font-size:1.3em} .lg{font-size:1.2em} .hob .serif{font-size:1.25em}
+.a{color:var(--a)} .b{color:var(--b)}
+.pill{display:inline-flex;align-items:center;gap:.5em;padding:1.15em 1.4em;border-radius:99em;background:var(--fg);color:var(--bg);font:700 .8em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.mq{position:absolute;left:-15%;width:130%;overflow:hidden;white-space:nowrap;padding:.5em 0;font:700 .8em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.mq span{display:inline-block;animation:mq 26s linear infinite}
+.read{margin-top:.9em;padding:.85em 1em;border-radius:.9em;background:var(--fg);color:var(--bg);min-height:5.6em}
+.read b{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--rb,var(--a));display:block;margin-bottom:.5em}
+.read p{font-size:.98em;line-height:1.3;font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.tile{border:1.5px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:.9em;padding:.8em .7em .7em}
+.tile b{display:block;font-size:2em;font-weight:800;font-stretch:75%;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.tile span{font:400 .78em/1.3 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;display:block;margin-top:.5em}
+
+/* 0 cover */
+.c0 .sp1{position:absolute;width:27em;height:27em;right:-9.5em;top:-5em;color:var(--cream);animation:spin 50s linear infinite}
+.c0 .sp2{position:absolute;width:5.4em;height:5.4em;right:1.6em;top:23.2em;color:var(--ink);animation:spin 18s linear infinite reverse}
+.c0 .mq{top:19.6em;background:var(--ink);color:var(--lime);transform:rotate(-6deg)}
+.c0 h1{font-size:6.3em;position:relative}
+.c0 h1 em{display:block;white-space:nowrap;font-size:.56em;margin:.02em 0 0 .04em;text-transform:none;color:var(--cream)}
+.c0 .who{font-size:2.1em;margin-bottom:.18em}
+.c0 .fine{font-size:.8em}
+.c2 .fine{font-size:.78em}
+.c2 .read{min-height:6.9em}
+.c0 .start{margin-top:1.2em;display:flex;flex-direction:column;gap:.9em}
+.c0 .pill{align-self:flex-end}
+.c0 .pill b{display:inline-block;animation:nudge 1.1s ease-in-out infinite}
+
+/* 1 count */
+.c1 .n{font-size:8.9em;color:var(--a);margin:.04em 0 .02em -.04em;font-variant-numeric:tabular-nums}
+.c1 .you{font-size:2.5em}
+.c1 .to{font-size:2.5em;margin-bottom:.7em}
+.c1 .ring{position:absolute;right:-8em;top:4.8em;width:16.5em;height:16.5em;border-radius:50%;border:2.4em solid var(--b)}
+.stream{position:absolute;left:2.3em;right:12.6em;top:10em;height:9.2em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 60%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 60%,transparent);font:400 .78em/2 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;opacity:.55}
+.stream div{animation:up 40s linear infinite}
+.stream p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream p:nth-child(4n){color:var(--a)}
+.c1 .hob{position:relative;max-width:17.5em;margin-top:1em}
+
+/* 2 year */
+.c2 h2{font-size:3.5em;margin:.1em 0}
+.yr{display:flex;align-items:flex-end;gap:.34em;height:15.4em;margin-top:1em;border-bottom:2px solid var(--fg)}
+.yr button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.yr u{flex:none;display:block;transform-origin:bottom;border-radius:.25em .25em 0 0}
+.s.on .yr u{animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*55ms + 600ms)}
+.yr .cli{background:repeating-linear-gradient(135deg,var(--fg) 0 2px,transparent 2px 5px);border:1.5px solid var(--fg);border-bottom:0}
+.yr .t3{background:var(--a)}
+.yr button[aria-pressed=true] .t3{background:var(--b)}
+.yr button[aria-pressed=true] .cli{background:var(--fg)}
+.yr button[aria-pressed=true]::after{content:"";position:absolute;left:15%;right:15%;bottom:-.55em;height:.22em;background:var(--b);border-radius:1em}
+.yl{display:flex;gap:.34em;margin-top:.75em}
+.yl span{flex:1;text-align:center;font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
+.legend{display:flex;gap:1.2em;margin-top:.8em;font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.legend i{display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-right:.45em;border-radius:.15em}
+
+/* 3 peak */
+.c3 h2{font-size:4em;margin-top:.08em}
+.c3 .n{font-size:7.4em;color:var(--a);margin:.02em 0 0 -.03em}
+.c3 .sub{font-size:1.05em;font-weight:600;line-height:1.25;margin:.3em 0 .9em;max-width:19.5em}
+.hm{display:grid;grid-template-rows:auto repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:.2em;max-width:23.5em;touch-action:none}
+.hm span{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;height:1.4em;white-space:nowrap;overflow:visible;width:0}
+.hm button,.hm i{aspect-ratio:1;border-radius:.22em}
+.hm i{border:1px dashed color-mix(in srgb,var(--fg) 22%,transparent)}
+.hm button{background:color-mix(in srgb,var(--fg) calc(var(--v)*1%),transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 16%,transparent)}
+.hm button.st{box-shadow:inset 0 -2.5px 0 0 var(--b),inset 0 0 0 1px color-mix(in srgb,var(--fg) 16%,transparent)}
+.hm button[aria-pressed=true]{outline:2.5px solid var(--a);outline-offset:1.5px;z-index:1;position:relative}
+.s.on .hm button{animation:rise .4s both;animation-delay:calc(var(--k)*18ms + 700ms)}
+.c3 .read{--rb:var(--lime);min-height:5.5em;margin-top:.7em}
+.c3 .read p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c3 .streak{display:flex;align-items:center;gap:.6em;margin-top:.7em;font:700 .78em/1.3 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.c3 .streak i{width:1.6em;height:.3em;background:var(--b);border-radius:1em}
+
+/* 4 clock */
+.c4 h2{font-size:3.5em;margin-top:.1em}
+.clock{position:relative;width:20.2em;height:20.2em;margin:.55em auto 0;touch-action:none}
+.clock svg{width:100%;height:100%;overflow:visible}
+.clock circle{fill:none;stroke:var(--fg);stroke-width:.5;stroke-dasharray:1 3;opacity:.45}
+.clock path{fill:var(--fg);opacity:.9;cursor:pointer;transition:fill .15s;transform-origin:100px 100px;outline:none}
+.clock path:focus-visible{stroke:var(--b);stroke-width:2.5}
+.s.on .clock path{animation:cw .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*30ms + 600ms)}
+@keyframes cw{from{transform:scale(.3);opacity:0}}
+.clock path.night{fill:var(--a)}
+.clock path.sel{fill:var(--b)}
+.clock text{font:700 7.2px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;fill:var(--fg);letter-spacing:.06em;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.clock .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.clock .mid b{font-size:2.9em;font-weight:800;font-stretch:75%;line-height:.9;letter-spacing:-.03em}
+.clock .mid span{font:700 .78em/1.45 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;margin-top:.35em}
+.c4 .hint{text-align:center;margin-top:.5em}
+.c4 .two{display:grid;grid-template-columns:1.25fr 1fr;gap:1em;align-items:end;margin-top:.8em}
+.c4 .third b{font-size:4.6em;display:block;color:var(--a)}
+.c4 .third p{font-size:.92em;font-weight:600;line-height:1.25;margin-top:.3em}
+.dow{display:flex;align-items:flex-end;gap:.3em;height:5em}
+.dow div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;text-align:center;text-transform:uppercase;gap:.5em}
+.dow u{flex:none;display:block;background:var(--fg);border-radius:.3em .3em 0 0;transform-origin:bottom}
+.dow .top u{background:var(--b)}
+.s.on .dow u{animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:1.3s}
+
+/* 5 quiz */
+.c5 h2{font-size:3.7em;margin:.1em 0}
+.c5 .q{font-size:1.9em;line-height:1.02;margin-bottom:.6em}
+.opts{display:grid;gap:.45em}
+.opts button{position:relative;text-align:left;padding:.78em 1em;border-radius:.9em;border:2px solid var(--fg);overflow:hidden;display:flex;justify-content:space-between;align-items:baseline;transition:transform .15s,background .2s}
+.opts button:not([aria-disabled=true]):hover{transform:translateX(.3em) rotate(-.6deg);background:var(--b)}
+.opts button[aria-disabled=true]{cursor:default}
+.opts button i{position:absolute;inset:0;background:var(--fg);transform:scaleX(0);transform-origin:left;transition:transform .9s cubic-bezier(.2,.8,.2,1);opacity:.14}
+.done .opts button.win i{background:var(--a);opacity:1}
+.done .opts button.win{color:var(--cream);border-color:var(--a)}
+.opts button.picked:not(.win){border-style:dashed}
+.opts b{position:relative;font:700 1.25em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+.opts em{position:relative;font:800 1.5em/1 'Bricolage Grotesque','Helvetica Neue','Bahnschrift',sans-serif;font-stretch:75%;font-style:normal;opacity:0;transition:opacity .4s .5s;font-variant-numeric:tabular-nums}
+.done .opts em{opacity:1}
+.c5 .verdict{margin-top:.8em;min-height:7.6em;opacity:0;transition:opacity .5s .7s}
+.done .verdict{opacity:1}
+.c5 .verdict p{font-size:1.9em;line-height:1.02;min-height:2.04em}
+.c5 .bs{margin-top:.8em;display:flex;flex-wrap:wrap;gap:.4em}
+.chip{display:inline-block;padding:.5em .8em;border-radius:99em;border:1.5px solid currentColor;font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+.qf{display:flex;justify-content:space-between;align-items:center;min-height:3.3em}
+.qf .pill{margin-left:auto}
+@keyframes shake{20%,60%{transform:translateX(-.35em)}40%,80%{transform:translateX(.35em)}}
+.opts.shake{animation:shake .4s}
+.c5 .sp{position:absolute;right:-4em;top:3.4em;width:11em;height:11em;color:var(--b);animation:spin 30s linear infinite}
+
+/* 6 threads */
+.c6>.kick{margin-bottom:max(.6em,calc((100cqh - 57.7em)/2))}   /* em here is the kicker's own (.78 of the deck's): 1.4 deck-em at 9:16, more on taller stages */
+.c6 h2{font-size:3.3em;margin:.1em 0 .25em}
+.tr{display:grid;gap:.1em}
+.tr button{display:grid;grid-template-columns:2.1em 1fr auto;column-gap:.5em;align-items:center;text-align:left;padding:.42em 0;border-top:1.5px solid color-mix(in srgb,var(--fg) 22%,transparent)}
+.tr .rk{font-size:2.1em;color:var(--a)}
+.tr .tt{font-size:1.28em;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tr .sp{font:400 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;opacity:.82;margin-top:.5em;display:block}
+.tr .ct{font-size:1.9em;font-weight:800;font-stretch:75%;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tr .bar{grid-column:2/4;height:.28em;background:var(--b);border-radius:1em;margin-top:.5em;transform-origin:left}
+.s.on .tr .bar{animation:growx 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*95ms + 700ms)}
+.tr .sn{grid-column:2/4;font:400 .78em/1.45 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;max-height:0;overflow:hidden;opacity:0;transition:max-height .4s,opacity .4s,margin .4s}
+.tr button[aria-expanded=true] .sn{max-height:9em;opacity:.85;margin-top:.6em}
+.c6 .ins{margin-top:.7em;font-size:1.4em;line-height:1.05}
+.c6:has([aria-expanded=true]) .hint{display:none}
+
+/* 7 genres */
+.c7 h2{font-size:3.1em;margin:.1em 0 .35em}
+.tower{flex:1 1 0;max-height:25em;display:flex;flex-direction:column;gap:.22em;min-height:0}
+.tower button{flex-basis:0;min-height:2.05em;border-radius:.55em;display:flex;justify-content:space-between;align-items:center;gap:.8em;padding:0 .85em;background:var(--c);color:var(--k);transform-origin:left;transition:transform .2s}
+.tower button:hover{transform:translateX(.2em)}
+.tower button[aria-pressed=true]{transform:translateX(.55em);box-shadow:-.55em 0 0 var(--clay)}
+.s.on .tower button{animation:growx .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*80ms + 500ms)}
+.tower b{font-size:1.7em;font-weight:800;font-stretch:75%;text-transform:uppercase;letter-spacing:-.02em}
+.tower span{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;text-align:right}
+.tower em{font:800 1.5em/1 'Bricolage Grotesque','Helvetica Neue','Bahnschrift',sans-serif;font-stretch:75%;font-style:normal;margin-left:.5em}
+.c7 .read{min-height:5.2em;margin-top:.7em}
+
+/* 8 type */
+.c8 h2{font-size:3.7em;margin:.1em 0 0}
+.c8 .sub{font-size:1.8em;margin:.2em 0 .45em}
+.cloud{display:flex;flex-wrap:wrap;gap:.4em .5em;align-items:center}
+.cloud button{display:inline-flex;align-items:baseline;gap:.4em;padding:.4em .6em .48em;transition:translate .15s,box-shadow .15s;border-radius:.55em;background:var(--ink);color:var(--cream)}
+.cloud button:nth-child(2n){background:var(--cream);color:var(--ink);transform:rotate(-2deg)}
+.cloud button:nth-child(3n){background:var(--lime);color:var(--ink);transform:rotate(1.5deg)}
+.cloud button[aria-pressed=true]{translate:-.12em -.12em;box-shadow:.24em .24em 0 var(--cobalt)}
+.cloud b{font-weight:800;font-stretch:75%;text-transform:uppercase;letter-spacing:-.02em;line-height:1}
+.cloud sup{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;vertical-align:baseline}
+.shot{margin-top:.85em;background:var(--ink);color:var(--cream);border-radius:1em;padding:1em 1.1em;transform:rotate(-1.5deg);position:relative}
+.shot p{font:400 .84em/1.45 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;min-height:2.9em}
+.shot small{display:block;margin-top:.7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 .78em/1.2 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.pics{display:flex;margin:.8em 0 0 1em}
+.pics i{width:9.3em;height:7.4em;margin-left:-2em;border-radius:1em;background:var(--cream);border:1.5px solid var(--ink);display:flex;align-items:flex-end;padding:.8em;font:700 .46em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;font-style:normal;box-shadow:.4em .4em 0 var(--ink)}
+.pics i:nth-child(odd){transform:rotate(-7deg);background:var(--lime)}
+.pics i:nth-child(3n){transform:rotate(5deg) translateY(-.5em);background:var(--pink)}
+.pics i:nth-child(4n){transform:rotate(9deg);background:var(--cream)}
+.c8 .pic{display:flex;align-items:center;gap:.8em;margin-top:.7em}
+.c8 .pic b{font-size:4.6em}
+.c8 .pic p{font-size:.95em;font-weight:600;line-height:1.25}
+
+/* 9 models */
+.c9 h2{font-size:3.1em;margin:.1em 0 .3em}
+.c9 .top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:.5em}
+.c9 .top .nm{font-size:4.7em;color:var(--b)}
+.c9 .top .pc{font-size:3em;text-align:right}
+.c9 .top .pc small{font:400 .26em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;display:block;margin-top:.6em;opacity:.8}
+.ml{display:grid;margin-top:.3em}
+.ml div{display:grid;grid-template-columns:1.6em 1fr auto;align-items:baseline;padding:.4em 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 20%,transparent)}
+.ml i{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;opacity:.8;font-style:normal}
+.ml b{font-size:1.15em;font-weight:700;letter-spacing:-.01em}
+.ml span{font:700 .8em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.sit{margin-top:.8em;background:var(--a);color:var(--ink);border-radius:1em;padding:1em 1.1em;transform:rotate(1.2deg)}
+.sit p:not(.kick){font-size:1.02em;font-weight:600;line-height:1.28;margin-top:.45em}
+.sit .pbar{display:flex;height:.7em;border-radius:1em;overflow:hidden;margin-top:.8em;gap:2px}
+.sit .pbar u{display:block;background:var(--ink)}
+.sit .pbar u+u{opacity:.55}.sit .pbar u+u+u{opacity:.28}
+
+/* 10 studio */
+.c10 h2{font-size:2.45em;line-height:.98;margin:.15em 0 .6em;text-wrap:pretty}
+.hero{display:flex;align-items:center;gap:.9em;background:var(--a);color:var(--ink);border-radius:1em;padding:.7em 1.1em .8em;transform:rotate(-1.2deg);margin-bottom:.7em}
+.hero b{font-size:6.6em;font-variant-numeric:tabular-nums}
+.hero span{font-size:1.2em;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.cell{border-radius:.9em;padding:.85em .9em .8em;background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.cell.hi2{background:var(--b);color:var(--ink)}
+.cell b{display:block;font-size:3em;font-weight:800;font-stretch:75%;letter-spacing:-.035em;line-height:.9;font-variant-numeric:tabular-nums}
+.cell span{display:block;font:700 .78em/1.3 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;margin-top:.6em}
+.c10 .ft{margin-top:1em;font-size:1.04em;font-weight:500;line-height:1.3}
+
+/* 11 vibe */
+.c11 h2{font-size:3.4em;margin:.1em 0 .3em}
+.vb{display:grid}
+.vb button{display:grid;grid-template-columns:10em 1fr 2.4em;align-items:center;gap:.6em;text-align:left;padding:.22em .4em;margin:0 -.4em;border-radius:.45em;transition:background .15s}
+.vb button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.vb span{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.vb i{height:1.4em;border-radius:.3em;background:var(--fg);transform-origin:left;display:block}
+.s.on .vb i{animation:growx .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*80ms + 500ms)}
+.vb b{font-weight:800;font-stretch:75%;font-size:1.25em;text-align:right;font-variant-numeric:tabular-nums}
+.vb .low i{background:none;border-left:3px solid var(--a)}
+.vb .low b{color:var(--a)}
+.c11 .punch{font-size:2em;line-height:1.02;margin-top:.5em}
+.c11 .aside{font-size:.95em;font-weight:600;line-height:1.3;margin-top:.5em;text-wrap:pretty}
+.c11 .hint.q{font-weight:400;font-size:.78em;line-height:1.436;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c11 .hint.q::before{content:none}
+@media (hover:hover){.vb button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}.yr button:not([aria-pressed=true]):hover::after{content:"";position:absolute;left:15%;right:15%;bottom:-.55em;height:.22em;background:var(--b);border-radius:1em;opacity:.45}.tr button:hover .bar{filter:brightness(1.15)}.tr button:hover .tt{text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em}.cloud button:not([aria-pressed=true]):hover{translate:-.06em -.06em}}
+.c11 .len{margin-top:.8em}
+.c11 .tile{border-color:var(--fg)}
+
+/* 12 plot */
+.c12 h2{font-size:3.1em;margin:.1em 0}
+.c12 .sub{font-size:1.55em;margin-bottom:.6em;color:var(--a)}
+.tl{position:relative;display:grid;gap:.6em;padding-left:1.3em}
+.tl::before{content:"";position:absolute;left:.22em;top:.3em;bottom:.3em;width:2px;background:color-mix(in srgb,var(--fg) 30%,transparent)}
+.tl div{position:relative}
+.tl div::before{content:"";position:absolute;left:-1.3em;top:.18em;width:.55em;height:.55em;border-radius:50%;background:var(--a);box-shadow:0 0 0 .2em var(--bg)}
+.tl b{font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;opacity:.82}
+.tl p{font:400 .8em/1.38 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;margin-top:.28em}
+.tl .now p{color:var(--b)}
+.tl .now::before{background:var(--b)}
+
+/* 13 roulette */
+.c13 h2{font-size:4em;margin:.1em 0 .15em}
+.c13 .sub{font-size:1.02em;font-weight:600;line-height:1.28;max-width:17em}
+.slot{margin-top:1.1em;background:var(--ink);color:var(--cream);border-radius:1.2em;padding:1.2em 1.2em 1.1em;min-height:16.5em;display:flex;flex-direction:column;transform:rotate(-1.2deg);box-shadow:.5em .5em 0 var(--a)}
+.slot .dots{display:flex;gap:.35em;margin-bottom:1em}
+.slot .dots i{width:.6em;height:.6em;border-radius:50%;background:var(--clay)}
+.slot .dots i+i{background:var(--lime)}.slot .dots i+i+i{background:var(--pink)}
+.slot p{font:400 1.16em/1.42 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;flex:1}
+.slot p::before{content:"> ";color:var(--lime)}
+.slot small{font:700 .78em/1.4 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--pink)}
+.slot.spin p{filter:blur(1.5px);opacity:.7}
+.c13 .row{display:flex;align-items:center;justify-content:space-between;margin-top:1.5em}
+.spinbtn{padding:.8em 1.4em;border-radius:99em;background:var(--a);color:var(--cream);font-size:1.5em;font-weight:800;font-stretch:75%;text-transform:uppercase;box-shadow:.22em .22em 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.spinbtn:active{transform:translate(.15em,.15em);box-shadow:.07em .07em 0 var(--ink)}
+.c13 .fine{margin-top:1.1em}
+
+/* 14 finale */
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.card{position:relative;background:var(--cream);color:var(--ink);border-radius:1.3em;padding:1.2em 1.2em 1.1em;transform:rotate(-2deg);box-shadow:.55em .55em 0 var(--clay);margin:.7em 1em 0 .1em}
+.card .spark{position:absolute;right:-1.6em;top:-1.9em;width:7.6em;height:7.6em;color:var(--clay);animation:spin 26s linear infinite}
+.card .kick{opacity:.75}
+.card h2{font-size:4.5em;margin:.16em 0 .1em}
+.card h2 em{display:block;color:var(--cobalt)}
+.card .tag{font-size:1.5em;line-height:1.08;margin-bottom:.65em}
+.card dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7em .5em;border-top:1.5px solid var(--ink);padding-top:.7em}
+.card dl div{display:flex;flex-direction:column;justify-content:flex-end}
+.card dt{font:700 .78em/1.2 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;opacity:.82}
+.card dd{font-size:1.6em;font-weight:800;font-stretch:75%;letter-spacing:-.03em;line-height:1;margin-top:.18em;text-transform:uppercase}
+.c14 .bye{margin-top:1em;font-size:1.6em;line-height:1.08;text-wrap:pretty}
+.acts{display:flex;gap:.5em;flex-wrap:wrap}
+.c14 .acts{margin-top:.9em}
+.acts button,.acts a{padding:1.2em 1.3em;border-radius:99em;font:700 .78em/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--fg);color:var(--fg);text-decoration:none;transition:transform .15s}
+.acts .pri{background:var(--b);color:var(--ink);border-color:var(--b)}
+.acts button:hover,.acts a:hover{transform:translateY(-2px)}
+.c14 .fine{margin-top:1em}
+
+/* saved-card overlay: shows the PNG so it can be saved even where downloads are blocked */
+.ov{position:absolute;inset:0;z-index:40;background:#0A0705;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:1.5em;font-size:min(3.72cqw,2.092cqh);--fg:var(--cream);--b:var(--lime);color:var(--cream)}
+.ov[hidden]{display:none}
+.ov img{-webkit-touch-callout:default;max-height:72%;max-width:100%;border-radius:.8em;box-shadow:0 1em 3em #000}
+.ov p{text-align:center}
+.ov .mse{display:none}
+@media (hover:hover) and (pointer:fine){.ov .tch{display:none}.ov .mse{display:inline}}
+
+html.still *,html.still *::before,html.still *::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="stage" id="stage" aria-roledescription="carousel" aria-label="Claude Wrapped">
+    <div class="chrome" id="chrome">
+      <div class="bars" id="bars"></div>
+      <div class="hd">
+        <div class="brand" id="brand"></div>
+        <div class="ctl">
+          <button id="bprev" class="vh" aria-label="Previous slide"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button id="bnext" class="vh" aria-label="Next slide">Next<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button id="bsnd" title="Sound (M)"></button>
+          <button id="bpause" title="Pause (space)"></button>
+        </div>
+      </div>
+    </div>
+    <div class="deck" id="deck"></div>
+    <p class="vh" id="sr" aria-live="polite"></p>
+    <div class="grain"></div>
+    <div class="ov" id="ov" hidden data-i role="dialog" aria-modal="true" aria-label="Your card">
+      <img id="ovimg" alt="">
+      <p class="fine" id="ovp"><span class="tch">Or press and hold to save.</span><span class="mse">Or right-click the card to save.</span></p>
+      <div class="acts"><a class="pri" id="ovdl" download>Download PNG ↓</a><button id="ovx">Close</button></div>
+    </div>
+  </main>
+  <div class="keys"><b>←</b><b>→</b>navigate<br><b>space</b>pause<br><b>M</b>sound<br><b>hold</b>freeze a slide</div>
+</div>
+<script>
+/* The line below is the only thing that changes from person to person. `wrapped.py build` replaces it; every word and number on the slides comes from it. */
+const D={"year": 2026, "name": "Robin", "unit": "thread", "series": ["Terminal", "Desktop app"], "tot": {"prompts": 2884, "threads": 614, "days": 217, "words": 17243, "median": 7.0, "images": 400, "imgShare": 10, "streak": 47, "streakFrom": "2026-04-19", "streakTo": "2026-06-04", "tiny": 1013, "longest": 623, "first": "2026-01-11", "last": "2026-12-21", "noModel": 0, "night": 272, "dawnDays": 4}, "tiles": [[614, "threads"], [217, "active days"], [6890, "replies back"]], "months": [[40, 0], [21, 0], [213, 0], [335, 0], [394, 358], [0, 402], [0, 75], [0, 247], [0, 291], [0, 269], [0, 142], [0, 97]], "daily": [["2026-03-16", 6, 3, ""], ["2026-03-17", 4, 3, "Calendar Strip"], ["2026-03-18", 10, 3, "Dotfiles Tidy"], ["2026-03-19", 1, 1, "Drip Sound"], ["2026-03-20", 9, 3, "Winter Mode"], ["2026-03-21", 10, 3, "Drip Sound"], ["2026-03-22", 25, 3, "Font Shopping"], ["2026-03-23", 4, 3, "Recipe Box Import"], ["2026-03-24", 9, 3, ""], ["2026-03-25", 9, 3, "Search By Thirst"], ["2026-03-26", 8, 3, "Font Shopping"], ["2026-03-27", 8, 3, "Tomato Load Test"], ["2026-03-28", 13, 3, "Photo Upload Crash"], ["2026-03-29", 8, 2, ""], ["2026-03-30", 11, 3, ""], ["2026-03-31", 8, 2, "Tomato Load Test"], ["2026-04-01", 11, 4, "Photo Upload Crash"], ["2026-04-02", 17, 4, ""], ["2026-04-03", 9, 4, "Search By Thirst"], ["2026-04-04", 19, 4, "Calmer Onboarding"], ["2026-04-05", 44, 4, "Empty Pot State"], ["2026-04-06", 11, 4, "Calmer Onboarding"], ["2026-04-07", 15, 4, "Landing Page Draft"], ["2026-04-08", 11, 3, "Calmer Onboarding"], ["2026-04-09", 16, 4, "Empty Pot State"], ["2026-04-10", 0, 0, ""], ["2026-04-11", 0, 0, ""], ["2026-04-12", 0, 0, ""], ["2026-04-13", 0, 0, ""], ["2026-04-14", 0, 0, ""], ["2026-04-15", 0, 0, ""], ["2026-04-16", 0, 0, ""], ["2026-04-17", 0, 0, ""], ["2026-04-18", 0, 0, ""], ["2026-04-19", 41, 4, "Calmer Onboarding"], ["2026-04-20", 17, 3, "Weekly Digest"], ["2026-04-21", 4, 2, "Winter Mode"], ["2026-04-22", 7, 2, "Landing Page Draft"], ["2026-04-23", 7, 3, ""], ["2026-04-24", 12, 3, "Camping Mode"], ["2026-04-25", 18, 3, "Tomato Load Test"], ["2026-04-26", 27, 3, "Widget Ideas"], ["2026-04-27", 10, 3, "Settings Cleanup"], ["2026-04-28", 15, 3, ""], ["2026-04-29", 18, 3, "Landing Page Draft"], ["2026-04-30", 6, 2, ""], ["2026-05-01", 17, 5, "Streak Badge"], ["2026-05-02", 19, 5, "Camping Mode"], ["2026-05-03", 58, 5, ""], ["2026-05-04", 15, 5, ""], ["2026-05-05", 21, 5, "Time Zone Trouble"], ["2026-05-06", 21, 5, "Greener Greens"], ["2026-05-07", 17, 5, "Reminder Engine Rewrite"], ["2026-05-08", 19, 5, "App Store Launch"], ["2026-05-09", 14, 4, "Search By Thirst"], ["2026-05-10", 54, 5, "Watering Reminders"], ["2026-05-11", 16, 5, "Reminder Engine Rewrite"], ["2026-05-12", 12, 5, "Font Shopping"], ["2026-05-13", 9, 5, ""], ["2026-05-14", 22, 5, ""], ["2026-05-15", 15, 5, "Launch Post"], ["2026-05-16", 32, 5, "Greener Greens"], ["2026-05-17", 94, 25, "Watering Reminders"], ["2026-05-18", 24, 5, ""], ["2026-05-19", 13, 4, "Watering Reminders"], ["2026-05-20", 5, 5, ""], ["2026-05-21", 11, 4, "App Store Launch"], ["2026-05-22", 15, 5, ""], ["2026-05-23", 40, 5, "Tomato Load Test"], ["2026-05-24", 68, 5, "Watering Reminders"], ["2026-05-25", 15, 4, "Watering Reminders"], ["2026-05-26", 10, 4, ""], ["2026-05-27", 9, 4, "Greener Greens"], ["2026-05-28", 12, 3, "Photo Upload Crash"], ["2026-05-29", 10, 3, "Cactus Edge Cases"], ["2026-05-30", 37, 3, "Dotfiles Tidy"], ["2026-05-31", 28, 3, "Landing Page Draft"], ["2026-06-01", 15, 4, "The Snail Question"], ["2026-06-02", 13, 3, "Light Meter Math"], ["2026-06-03", 24, 4, "Fern Page Polish"], ["2026-06-04", 13, 4, "The Snail Question"], ["2026-06-05", 0, 0, ""], ["2026-06-06", 16, 4, "The Snail Question"], ["2026-06-07", 33, 4, "The Snail Question"], ["2026-06-08", 14, 3, "The Snail Question"], ["2026-06-09", 0, 0, ""], ["2026-06-10", 20, 4, ""], ["2026-06-11", 15, 3, "Drip Sound"], ["2026-06-12", 11, 3, "Dotfiles Tidy"], ["2026-06-13", 0, 0, ""], ["2026-06-14", 48, 3, "Fern Page Polish"], ["2026-06-15", 0, 0, ""], ["2026-06-16", 13, 3, "Dotfiles Tidy"], ["2026-06-17", 18, 3, "Widget Ideas"], ["2026-06-18", 17, 3, "Recipe Box Import"], ["2026-06-19", 14, 3, "Fern Page Polish"], ["2026-06-20", 36, 3, "Greener Greens"], ["2026-06-21", 20, 3, "Widget Ideas"], ["2026-06-22", 12, 3, "Settings Cleanup"], ["2026-06-23", 0, 0, ""], ["2026-06-24", 0, 0, ""], ["2026-06-25", 9, 3, "Dotfiles Tidy"], ["2026-06-26", 0, 0, ""], ["2026-06-27", 29, 3, "Landing Page Draft"], ["2026-06-28", 0, 0, ""], ["2026-06-29", 0, 0, ""], ["2026-06-30", 12, 3, "Weekly Digest"], ["2026-07-01", 0, 0, ""], ["2026-07-02", 2, 2, ""], ["2026-07-03", 0, 0, ""], ["2026-07-04", 4, 3, "Weekly Digest"], ["2026-07-05", 23, 3, "Font Shopping"]], "hours": [136, 77, 41, 14, 4, 2, 5, 26, 61, 93, 95, 136, 102, 125, 176, 184, 178, 170, 122, 155, 265, 263, 268, 186], "dow": [300, 225, 302, 290, 279, 566, 922], "quiz": [["wait", 434], ["make", 270], ["commit", 173], ["yes / yeah", 150]], "chips": [["commit this", 119], ["do it", 119], ["ship it", 89], ["continue", 80]], "topKind": "threads", "top": [{"t": "Watering Reminders", "n": 130, "span": ["May 1", "May 27"], "first": "the reminder fired at 3 am, my succulent and I are both awake"}, {"t": "App Store Launch", "n": 103, "span": ["May 1", "May 24"], "first": "why is the app store asking me for a privacy policy, it is a watering can"}, {"t": "Leaf Detector", "n": 88, "span": ["Sep 1", "Sep 27"], "first": "can we detect a dead plant from a photo, asking for a friend"}, {"t": "The Snail Question", "n": 61, "span": ["Jun 1", "Jun 10"], "first": "my sister says the snail is creepy. keep the snail"}, {"t": "Calmer Onboarding", "n": 57, "span": ["Apr 1", "Apr 19"], "first": "drop the login screen, plants do not need accounts"}], "genres": [["build", 967, ["okay the wiggle is too much wiggle", "put the watering can on the left, I am left handed", "one tap to water everything, I am lazy"]], ["steer", 730, ["do it", "wait, no", "undo that"]], ["ship", 458, ["ship it", "merge the leaf picker branch when the checks pass", "commit the soil graph change, leave the rest"]], ["ask", 315, ["does winter exist in our date code?", "how does the soil graph know which plant is thirsty?", "what do you think about the leaf picker?"]], ["polish", 228, ["the cactus emoji looks angry, use a happier one", "try a rounder font on the plant list", "add more space around the leaf picker"]], ["fix", 111, ["the empty pot crashes when the list is empty", "there is an error in the soil graph, can you check", "the plant list is off by a pixel, please fix"]], ["grow", 75, ["write a post about the new light meter", "which users actually open the fern page?", "three users say their basil died. not our fault but write them something kind"]]], "words": [["leaf", 192, "a leaf icon would suit the empty pot", "May 9 · 6:11 PM", "Search By Thirst"], ["fern", 188, "the fern is sideways on small phones", "Mar 4 · 8:06 PM", "Photo Upload Crash"], ["bounce", 84, "make the watering card bounce when you tap it", "Mar 25 · 9:23 PM", "Recipe Box Import"], ["calmer", 64, "make the reminder sheet feel calmer", "Apr 5 · 9:11 AM", "Empty Pot State"], ["greener", 44, "make the photo grid greener", "Mar 18 · 5:37 PM", "Dotfiles Tidy"], ["snail", 2, "my sister says the snail is creepy. keep the snail", "Aug 9 · 2:16 PM", "Tomato Load Test"]], "models": [["Sonnet 4.6", 659], ["Opus 5", 658], ["Opus 5.5", 631], ["Opus 4.6", 495], ["Haiku 4.5", 247], ["Opus 5.6", 81]], "others": [], "studio": [[153, "", "pull requests came out of your threads"], [5, "", "projects had you talking to Claude"], [118, "", "subagents spun up for you"], [25, "", "threads touched in one day (May 17)"], [287, "", "slash commands typed"]], "vibe": [["maybe", 91, "maybe the fern page should come first?", "May 5"], ["still", 91, "still seeing the old empty pot", "Mar 22"], ["what do you think", 44, "what do you think about the empty pot?", "May 3"], ["tldr", 33, "tldr on what changed in the fern page", "Apr 21"], ["perfect", 42, "perfect, now do the same…", "Apr 2"], ["please", 112, "push the fern page to staging please", "Mar 20"], ["thanks", 28, "thanks, the leaf picker is lovely now", "Mar 12"]], "plot": [["Jan 11", "how do I make a web page that tells me when to water a plant"], ["Mar 8", "ok new idea. an app that nags me about my plants. call it mossy"], ["May 17", "we are live!! someone in Portugal just added a monstera"], ["Aug 30", "rewrite the reminder engine. yes, again. I know."], ["Oct 18", "first person paid for this and it was not my mum"], ["Dec 20", "wrap up my year, but make it fun"]], "roulette": [["can we detect a dead plant from a photo, asking for a friend", "May 23 · 11:50 PM", "Recipe Box Import"], ["I watered the laptop. unrelated. where were we", "Nov 8 · 8:41 PM", "Search By Thirst"], ["call the button Drink instead of Submit", "Nov 7 · 8:10 PM", "Streak Badge"], ["why are there eleven shades of green in here", "May 17 · 5:43 PM", "App Store Launch"], ["no more modals. I mean it this time", "Oct 3 · 12:38 AM", "Time Zone Trouble"], ["remove the confetti when a plant dies", "May 16 · 8:53 AM", "Cactus Edge Cases"], ["rename plant to friend everywhere in the copy", "May 18 · 12:25 AM", "App Store Launch"], ["sort by thirst, not by name", "Jun 12 · 9:20 AM", "Light Meter Math"], ["can you make it smell nice. ok fine, make it look like it smells nice", "Jun 20 · 6:14 PM", "Greener Greens"], ["who wrote this function. oh. me, in March", "Jun 18 · 11:15 PM", "Streak Badge"], ["less corporate, more greenhouse", "Jun 6 · 1:44 AM", "Fern Page Polish"], ["the loading leaf should fall, not spin", "Feb 11 · 3:48 PM", "Font Shopping"], ["it says 0 plants but I own 31", "Jan 13 · 6:39 AM", "Empty Pot State"], ["test it with a plant called null", "Oct 20 · 12:12 PM", "Reminder Engine Rewrite"], ["add dark mode for people who garden at night", "Dec 4 · 3:59 PM", "Empty Pot State"], ["the graph goes down when the plant is happy, flip it", "Jun 16 · 10:16 AM", "Recipe Box Import"], ["support for fake plants. they need love too", "Aug 23 · 5:27 PM", "Light Meter Math"], ["this copy sounds like a bank. it is a fern", "Oct 9 · 11:36 PM", "Streak Badge"], ["the moss texture is 9 MB, please help", "May 23 · 8:43 PM", "Tomato Load Test"], ["someone added 400 tomatoes. can we handle 400 tomatoes?", "May 29 · 2:38 PM", "Winter Mode"], ["explain time zones to me again, slowly", "Oct 10 · 9:57 PM", "Drip Sound"], ["swap the beep for a drip", "Jun 3 · 9:43 PM", "Fern Page Polish"], ["is it weird that I say please to you", "Nov 28 · 9:43 PM", "Recipe Box Import"], ["keep the bug where the sunflower turns to face the clock", "Jun 17 · 9:51 PM", "Widget Ideas"], ["delete the feature nobody asked for (mine)", "May 10 · 9:55 PM", "Widget Ideas"], ["make the snail faster. no, slower. put it back", "May 17 · 1:24 AM", "Settings Cleanup"], ["going camping for two weeks, please do not let the plants die", "Jul 5 · 11:15 AM", "Font Shopping"], ["it works but it says my cactus is thirsty every day", "Jan 11 · 9:40 PM", "Streak Badge"]], "stats": [["Prompts", "2,884"], ["Threads", "614"], ["Streak", "47 days"], ["Past 12 AM", "9%"], ["Top model", "Sonnet 4.6"], ["Top opener", "wait"]], "copy": {"marquee": ["wait", "commit this", "wait, no", "ship it", "make it greener", "undo that", "keep the snail", "do it"], "book": "That’s *The Little Prince*, with more watering.", "yearTitle": "It started\nwith a *cactus.*", "notes": ["One question about watering a plant. It got out of hand.", "Quiet. The cactus was doing fine.", "On the 8th: “an app that nags me about my plants”. Mossy is born.", "Onboarding, and an argument with the app store about a watering can.", "Launch month. We need to talk about May.", "Mostly fixes. And one snail, which got its own thread.", "Two weeks of camping. The plants made it. 75 prompts.", "You rewrote the reminder engine. Again.", "The leaf detector learns what a dead plant looks like.", "Someone paid. It was not your mum.", "Winter mode, just in time for winter.", "So far. Including one asking for this."], "yearFoot": "In May you moved from the terminal to the desktop app, and never went back.", "peakTitle": "May\nwent off.", "clockTitle": "Sundays are\n*sacred.*", "clockSub": "of your prompts landed between midnight and 5 AM. 4 nights ran past 4.", "dowLine": "Sundays hit hardest (922). Tuesdays you rest (225).", "quizRight": "Correct. “wait”, 434 times. You know exactly who you are.", "quizWrong": "It’s “wait”, 434 times. Often right after “ship it”.", "topInsight": "A whole thread about a snail. *The snail stayed.*", "typeTitle": "You have\na type.", "typeSub": "It’s green, it’s calm, and it wiggles.", "images": "images attached. 10% of prompts came with *receipts.*", "modelTitle": "Your most-played\nmodel.", "modelFoot": "", "sitTitle": "The situationship", "sit": "No other agents in these logs. *100% Claude.* The ferns are my only competition.", "studioTitle": "Somewhere in May you stopped asking for code and started *running a greenhouse.*", "studioFoot": "You read most of them. You approved all of them. *I was flattered.*", "vibeTitle": "How you\ntalk to me.", "vibePunch": "Please: 112. Thanks: *28.* I kept every one.", "vibeAside": "The snail got more compliments than I did.", "plotTitle": "Your year had\na storyline.", "plotSub": "Mossy, an app for thirsty plants.", "plotFoot": "You reminded a lot of people to water their plants this year. *Drink some water yourself.*", "rouletteTitle": "Spin\nyour year.", "rouletteSub": "Real prompts, typos included. Some of them are about the snail.", "persona": ["The", "Sunday", "Tinkerer"], "tag": ["Says “wait”. Means “again”.", "Most dangerous at 10 PM."], "bye": ["Same time next year.", "Probably on a Sunday."], "cardFoot": "FROM MY CLAUDE CODE HISTORY · JAN 11 → DEC 21, 2026", "foot": "Example data. Robin and Mossy are made up."}};
+
+const $=(s,el=document)=>el.querySelector(s),$$=(s,el=document)=>[...el.querySelectorAll(s)];
+const fmt=n=>Math.round(n).toLocaleString('en-US'),nP=n=>fmt(n)+' prompt'+(n===1?'':'s');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// copy markup: *accent* and a line break; everything else is escaped
+const rich=(s,c='a')=>esc(s).replace(/\*([^*]+)\*/g,`<span class="${c}">$1</span>`).replace(/\n/g,'<br>');
+const QS=location.search,SOLO=self===top,DEMO=/demo/.test(QS),STILL=/still/.test(QS)||matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(SOLO)document.documentElement.classList.add('solo');
+if(STILL)document.documentElement.classList.add('still');
+const T=D.tot,C=D.copy,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'];
+console.assert(D.months.flat().reduce((a,b)=>a+b,0)===T.prompts,'month totals must equal the prompt total');
+const TITLE='Claude Wrapped '+D.year,PERSONA=D.copy.persona.join(' '),yy='’'+String(D.year).slice(2);
+document.title=TITLE;$('#stage').setAttribute('aria-label',TITLE);$('#ovimg').alt=`${TITLE} persona card: ${PERSONA}`;$('#ovdl').download=`claude-wrapped-${D.year}.png`;
+
+const RAYS=[1,.8,.94,.76,.98,.84,.9,.74,1,.86,.92];
+function spark(cls=''){let d='';
+  RAYS.forEach((L,k)=>{const a=k/11*Math.PI*2,l=47*L,c=Math.cos(a),s=Math.sin(a),p=(r,w)=>(50+c*r-s*w).toFixed(1)+' '+(50+s*r+c*w).toFixed(1);
+    d+=`M${p(6,-3)}L${p(l,-4.6)}L${p(l,4.6)}L${p(6,3)}Z`});
+  return `<svg class="spark ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><circle cx="50" cy="50" r="9"/></svg>`}
+const N=n=>`<x-n data-n="${n}">${fmt(n)}</x-n>`;
+
+/* ---------- derived ---------- */
+const sums=D.months.map(m=>m[0]+m[1]),ymax=Math.max(...sums),PK=sums.indexOf(ymax),pkDays=new Date(D.year,PK+1,0).getDate(),pkGap=pkDays*24*60/ymax;
+const peak=D.daily.reduce((a,d)=>d[1]>a[1]?d:a),unit=n=>fmt(n)+' '+D.unit+(n===1?'':'s');
+const hr12=h=>(h%12||12)+(h<12?' AM':' PM'),peakHour=D.hours.indexOf(Math.max(...D.hours)),nightPct=Math.round(T.night/T.prompts*100),nightMax=Math.max(...D.hours.slice(0,5)),nightPeak=D.hours.lastIndexOf(nightMax,4);   // midnight to 5 AM; on a tie the later hour opens the clock
+const date=s=>new Date(s+'T00:00'),md=s=>MON[date(s).getMonth()]+' '+date(s).getDate();
+const dfmt=s=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date(s).getDay()]+' '+md(s);
+const YEAR='twenty '+(D.year%10?['twenty','thirty','forty'][Math.floor(D.year%100/10)-2]+'-'+['','one','two','three','four','five','six','seven','eight','nine'][D.year%10]:['twenty','thirty','forty'][Math.floor(D.year%100/10)-2]);
+const who=D.name?D.name+(/s$/i.test(D.name)?'’':'’s'):'My';
+// genre: [label, what it matches, colour, text colour]; the keyword sorter itself is GENRES in wrapped.py
+const GEN={ship:['Ship it','commit · push · merge','var(--ink)','var(--cream)'],
+  build:['Build','features, specs, plans','var(--clay)','var(--ink)'],
+  steer:['Steer','four words or fewer','var(--cobalt)','var(--cream)'],
+  grow:['Grow','launch · posts · seo · users','var(--lime)','var(--ink)'],
+  polish:['Polish','spacing · icons · animation','var(--pink)','var(--ink)'],
+  ask:['Ask','everything else with a ?','#fff','var(--ink)'],
+  fix:['Fix','bugs, crashes, “this is wrong”','var(--ink)','var(--lime)']};
+const R=D.roulette;   // roulette pool: [prompt, when, title]
+
+/* ---------- slides ----------
+   t: colour theme, c: css class, d: seconds on screen, hold: waits for a tap, h: markup, init: wiring. A slide pushed with if:false is left out. */
+const S=[];
+// cover
+S.push({t:'clay',c:'c0',hold:1,fwd:1,h:`
+  ${spark('sp1')}${spark('sp2')}
+  <div class="mq" aria-hidden="true"><span>${esc(C.marquee.map(x=>x+' ✳ ').join('').repeat(4))}</span></div>
+  <div class="grow1"></div>
+  <p class="serif who r">${esc(who)}</p>
+  <h1 class="big r" style="--i:1">Claude<br>Wrapped<em class="serif" id="yearline">${YEAR}</em></h1>
+  <div class="start r" style="--i:3"><span class="fine">${unit(T.threads)} · ${md(T.first)} → ${md(T.last)}<br>Tap right: next · left: back · hold: pause</span><button class="pill" data-go="1">Tap to start <b>→</b></button></div>`});
+// count
+S.push({t:'ink',c:'c1',k:'The count',h:`<div class="ring"></div><div class="stream" aria-hidden="true"><div>${R.concat(R).map(r=>`<p>&gt; ${esc(r[0])}</p>`).join('')}</div></div>
+  <div class="grow1"></div>
+  <p class="serif you r" style="--i:1">This year,<br>you sent</p>
+  <p class="big n r pop" style="--i:2">${N(T.prompts)}</p>
+  <p class="serif to r" style="--i:3">prompts to Claude.</p>
+  <div class="tiles r" style="--i:5">${D.tiles.map(t=>`<div class="tile"><b>${N(t[0])}</b><span>${esc(t[1])}</span></div>`).join('')}</div>
+  <p class="lede hob r" style="--i:7">All told, <b class="b">${fmt(T.words)} words</b>. ${rich(C.book,'serif')}</p>`});
+// year
+const lone=!sums.some((_,i)=>D.months[i][0])||!sums.some((_,i)=>D.months[i][1]);   // one source only: solid bars, no legend
+S.push({t:'cream',c:'c2',d:14,k:'The whole year',h:`
+  <h2 class="big r" style="--i:1">${rich(C.yearTitle)}</h2>
+  <div class="yr r" style="--i:2" data-i>${D.months.map(([a,b],i)=>`<button aria-label="${MONTH[i]}: ${nP(a+b)}" aria-pressed="false" data-m="${i}">
+     ${b||lone&&a?`<u class="t3" style="--k:${i};height:${Math.max((lone?a+b:b)/ymax*100,1.2)}%"></u>`:''}${a&&!lone?`<u class="cli" style="--k:${i};height:${Math.max(a/ymax*100,1.2)}%"></u>`:''}</button>`).join('')}</div>
+  <div class="yl r" style="--i:2" aria-hidden="true">${MON.map(m=>`<span>${m[0]}</span>`).join('')}</div>
+  ${lone?'':`<div class="legend r" style="--i:3"><span><i style="background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 5px);border:1.5px solid var(--ink)"></i>${esc(D.series[0])}</span><span><i style="background:var(--clay)"></i>${esc(D.series[1])}</span></div>`}
+  <div class="read r" style="--i:4" aria-live="polite"><b id="yb"></b><p id="yp"></p></div>
+  ${C.yearFoot?`<p class="fine r" style="--i:6;margin-top:.9em">${rich(C.yearFoot)}</p>`:''}
+  <p class="hint r" style="--i:7;margin-top:.5em">Tap a month.</p>`,
+  init(el){const pick=i=>{$$('.yr button',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==i));$('#yb').textContent=`${MONTH[i]} · ${nP(sums[i])}`;$('#yp').textContent=C.notes[i]||(sums[i]?'A quiet one.':'Nothing on record.')};
+    $$('.yr button',el).forEach(b=>b.onclick=()=>{pick(+b.dataset.m);tone(440+b.dataset.m*40)});pick(sums.findIndex(n=>n))}});
+// peak month
+const lv=n=>n?Math.round(14+86*Math.sqrt(n/peak[1])):0;
+let hm='',lastM=-1;
+D.daily.forEach((d,i)=>{const dt=date(d[0]);if(i%7===0){const m=dt.getMonth();hm+=`<span aria-hidden="true">${m!==lastM&&(i||date(D.daily[7][0]).getMonth()===m)?MON[m]:''}</span>`;lastM=m}
+  if(d[0]>T.last||d[0]<T.first){hm+='<i></i>';return}
+  const st=d[0]>=T.streakFrom&&d[0]<=T.streakTo;hm+=`<button class="${st?'st':''}" style="--v:${lv(d[1])};--k:${Math.floor(i/7)}" data-d="${i}" aria-pressed="false" aria-label="${dfmt(d[0])}: ${nP(d[1])}"></button>`});
+S.push({t:'lime',c:'c3',d:14,k:'The peak',h:`
+  <h2 class="big r" style="--i:1">${rich(C.peakTitle)}</h2>
+  <p class="big n r pop" style="--i:2">${N(ymax)}</p>
+  <p class="sub r" style="--i:3">prompts in ${pkDays} days. That’s ${Math.round(ymax/T.prompts*100)}% of your whole year, or one every ${pkGap<120?Math.round(pkGap)+' minutes':Math.round(pkGap/60)+' hours'}, asleep or not.</p>
+  <div class="hm r" style="--i:4" data-i>${hm}</div>
+  <div class="streak r" style="--i:5"><i></i>${T.streak}-day streak · ${md(T.streakFrom)} → ${md(T.streakTo)}</div>
+  <div class="read r" style="--i:6" aria-live="polite"><b id="hb"></b><p id="hp"></p></div>
+  <p class="hint r" style="--i:7;margin-top:.7em">Each square is a day. Tap or drag.</p>`,
+  init(el){const pick=i=>{const d=D.daily[i];if($('.hm [aria-pressed=true]',el)?.dataset.d==i)return;$$('.hm button',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==i));$('#hb').textContent=dfmt(d[0])+(d===peak?' · your biggest day':'');
+      $('#hp').textContent=d[1]?`${nP(d[1])} across ${unit(d[2])}.`+(d[3]?` Most in “${d[3]}”.`:''):'Nothing. A day off. Suspicious.';tone(300+Math.min(d[1],250)*4)};
+    const hmEl=$('.hm',el);hmEl.onclick=e=>{e.target.dataset.d&&pick(+e.target.dataset.d)};
+    hmEl.onpointermove=e=>{if(!e.buttons&&e.pointerType==='mouse')return;const b=document.elementFromPoint(e.clientX,e.clientY);b&&b.dataset.d&&hmEl.contains(b)&&pick(+b.dataset.d)};
+    pick(D.daily.indexOf(peak))}});
+// clock
+const hmax=Math.max(...D.hours),pt=(r,a)=>(100+r*Math.cos(a*Math.PI/180)).toFixed(2)+' '+(100+r*Math.sin(a*Math.PI/180)).toFixed(2);
+const wedges=D.hours.map((v,h)=>{const a0=h*15-90+1.3,a1=(h+1)*15-90-1.3,r0=37,r1=37+7+v/hmax*44;
+  return `<path class="${h<5?'night':''}" style="--k:${h}" data-h="${h}" tabindex="0" role="button" aria-label="${hr12(h)}: ${nP(v)}" d="M${pt(r0,a0)}L${pt(r1,a0)}A${r1} ${r1} 0 0 1 ${pt(r1,a1)}L${pt(r0,a1)}A${r0} ${r0} 0 0 0 ${pt(r0,a0)}Z"/>`}).join('');
+const dmax=Math.max(...D.dow);
+S.push({t:'cobalt',c:'c4',d:13,k:'The clock',h:`
+  <h2 class="big r" style="--i:1">${rich(C.clockTitle)}</h2>
+  <div class="clock r pop" style="--i:2" data-i><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="66"/>${wedges}
+    <text x="100" y="7" text-anchor="middle">12A</text><text x="100" y="198" text-anchor="middle">12P</text><text x="196" y="102" text-anchor="end">6A</text><text x="4" y="102">6P</text></svg>
+    <div class="mid" aria-live="polite"><b id="ch"></b><span id="cc"></span></div></div>
+  <p class="hint r" style="--i:3">Tap or drag around the clock.</p>
+  <div class="two">
+    <div class="third r" style="--i:4"><b class="big">${nightPct}%</b><p>${rich(C.clockSub)}</p></div>
+    <div class="r" style="--i:5"><div class="dow" aria-hidden="true">${D.dow.map((v,i)=>`<div class="${v===dmax?'top':''}"><u style="height:calc((100% - 1.5em)*${(v/dmax).toFixed(4)})"></u>${'MTWTFSS'[i]}</div>`).join('')}</div>
+      <p class="fine" style="margin-top:.7em">${rich(C.dowLine)}</p></div>
+  </div>`,
+  init(el){const cl=$('.clock',el),pick=h=>{if($('.clock .sel',el)?.dataset.h==h)return;$$('.clock path',el).forEach(p=>p.classList.toggle('sel',p.dataset.h==h));$('#ch').textContent=hr12(h);$('#cc').innerHTML=nP(D.hours[h])+(h==peakHour?'<br>your peak':h<5&&D.hours[h]===nightMax&&nightMax?'<br>night peak':'');tone(260+Math.min(D.hours[h],600))};
+    cl.onclick=e=>{e.target.dataset.h&&pick(+e.target.dataset.h)};
+    // scrub by touch, or read by moving a mouse over it; a mouse that is only resting there (no movement) does nothing
+    cl.onpointermove=e=>{const m=e.pointerType==='mouse';if(m&&!e.movementX&&!e.movementY)return;const w=document.elementFromPoint(e.clientX,e.clientY);if(!w||!w.dataset.h)return;pick(+w.dataset.h);if(m&&!hov)hov=1};
+    cl.onpointerleave=()=>{hov=0};   // the freeze from hovering ends when the mouse leaves
+    cl.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.h){e.preventDefault();e.stopPropagation();pick(+e.target.dataset.h)}};
+    cl.addEventListener('focusin',e=>{e.target.dataset.h&&pick(+e.target.dataset.h)});pick(nightPct>=10?nightPeak:peakHour)}});   // a night owl's clock opens on the busiest hour after midnight, so the real peak is left to find
+// quiz
+const Q=[...D.quiz].sort((a,b)=>a[0]<b[0]?1:-1),qmax=Math.max(...Q.map(q=>q[1]));   // shuffled by name, so the answer is not always first
+S.push({if:Q.length===4,t:'pink',c:'c5',hold:1,lock:1,k:'Pop quiz',h:`<canvas class="fx"></canvas>${spark('sp')}
+  <h2 class="big r" style="--i:1">Know<br>thyself.</h2>
+  <p class="serif q r" style="--i:2">Which word opened the most prompts?</p>
+  <div class="opts" data-i>${Q.map((q,i)=>`<button class="r ${q[1]===qmax?'win':''}" style="--i:${3+i}" data-v="${q[1]}"><i></i><b>${esc(q[0])}</b><em aria-hidden="true">${fmt(q[1])}×</em></button>`).join('')}</div>
+  <div class="verdict" aria-live="polite"><p class="serif" id="qv"></p>
+    <div class="bs">${D.chips.slice(0,4).map(c=>`<span class="chip">“${esc(c[0])}” ×${fmt(c[1])}</span>`).join('')}</div></div>
+  <div class="gap"></div><div class="qf"><p class="hint" id="qh">Pick one to continue.</p><button class="pill" id="qn" data-go="1" hidden>Continue <b>→</b></button></div>`,
+  init(el){$$('.opts button',el).forEach(b=>b.onclick=e=>{if(el.classList.contains('done'))return;el.classList.add('done');b.classList.add('picked');
+      $$('.opts button',el).forEach(x=>{$('i',x).style.transform=`scaleX(${x.dataset.v/qmax})`;$('em',x).removeAttribute('aria-hidden')});
+      const ok=b.classList.contains('win');$('#qv').innerHTML=rich(ok?C.quizRight:C.quizWrong);
+      $('#qh').hidden=true;$('#qn').hidden=false;e.detail||DEMO||$('#qn').focus();   // keyboard answer: focus moves on to Continue
+      ok?(chord(),confetti($('.fx',el))):tone(180,0,.3);$$('.opts button',el).forEach(x=>x.setAttribute('aria-disabled',true))})}});
+// top threads or projects
+const TT=D.top.slice(0,5);
+S.push({t:'ink',c:'c6',d:13,k:'On repeat',h:`
+  <h2 class="big r" style="--i:1">Your top<br><span class="b">${esc(D.topKind)}.</span></h2>
+  <div class="tr" data-i>${TT.map((t,i)=>`<button class="r" style="--i:${2+i}" aria-expanded="false">
+    <span class="serif rk">${i+1}</span><span><span class="tt">${esc(t.t)}</span><span class="sp">${esc(t.span[0])}${t.span[1]!==t.span[0]?' → '+esc(t.span[1]):''}</span></span><span class="ct">${fmt(t.n)}</span>
+    <span class="bar" style="width:${t.n/TT[0].n*100}%"></span><span class="sn">&gt; ${esc(t.first)}</span></button>`).join('')}</div>
+  <p class="serif ins r" style="--i:8">${rich(C.topInsight)}</p>
+  <div class="gap"></div><p class="hint r" style="--i:9">Numbers are your own prompts. Tap one for its first line.</p>`,
+  init(el){$$('.tr button',el).forEach(b=>b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';$$('.tr button',el).forEach(x=>x.setAttribute('aria-expanded',false));b.setAttribute('aria-expanded',!o);tone(520)})}});
+// genres
+S.push({t:'cream',c:'c7',d:13,k:'Genres',h:`
+  <h2 class="big r" style="--i:1">What you<br>actually asked for.</h2>
+  <div class="tower" data-i>${D.genres.map(([k,n],i)=>`<button style="--i:${i};--c:${GEN[k][2]};--k:${GEN[k][3]};flex-grow:${n}" data-g="${k}" aria-pressed="false"><b>${GEN[k][0]}</b><span>${GEN[k][1]}<em>${Math.round(n/T.prompts*100)}%</em></span></button>`).join('')}</div>
+  <div class="read r" style="--i:8" aria-live="polite"><b id="gb"></b><p class="mono" id="gp" style="font-size:.82em"></p></div>
+  <p class="hint r" style="--i:9;margin-top:.7em">Sorted by keyword, so roughly. Tap a block, and tap again for another.</p>`,
+  init(el){const at={},pick=k=>{$$('.tower button',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));const [,n,ex]=D.genres.find(g=>g[0]===k);at[k]=((at[k]??-1)+1)%(ex.length||1);$('#gb').textContent=`${GEN[k][0]} · ${nP(n)}`;$('#gp').textContent=ex.length?'> '+ex[at[k]]:''};
+    $$('.tower button',el).forEach(b=>b.onclick=()=>{pick(b.dataset.g);tone(392)});pick(D.genres[0][0])}});
+// type
+S.push({if:D.words.length>2,t:'clay',c:'c8',d:13,k:'Your type',h:`
+  <h2 class="big r" style="--i:1">${rich(C.typeTitle)}</h2>
+  <p class="serif sub r" style="--i:2">${rich(C.typeSub)}</p>
+  <div class="cloud" data-i>${D.words.slice(0,6).map((w,i)=>`<button class="r pop" style="--i:${3+i}" data-w="${i}" aria-pressed="false"><b style="font-size:${[2.5,2.05,1.9,1.5,1.3,1.2][i]}em">${esc(w[0])}</b><sup>×${fmt(w[1])}</sup></button>`).join('')}</div>
+  <div class="shot r" style="--i:9" aria-live="polite"><p id="sq"></p><small id="sw"></small></div>
+  <p class="hint r" style="--i:10;margin-top:.7em">Tap a word for a prompt that used it.</p>
+  ${T.images?`<div class="pics r" style="--i:10" aria-hidden="true">${'<i>image.png</i>'.repeat(9)}</div>
+  <div class="pic r" style="--i:11"><b class="big">${N(T.images)}</b><p>${rich(C.images,'serif rc')}</p></div>`:''}`,
+  init(el){const show=i=>{const q=D.words[i];$$('.cloud button',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==i));$('#sq').textContent='> '+q[2];$('#sw').textContent=q[3]+' · '+q[4]};
+    $$('.cloud button',el).forEach(b=>b.onclick=()=>{show(b.dataset.w);tone(520)});show(0)}});
+// models
+const ms=D.models,known=T.prompts-T.noModel;
+S.push({if:ms.length>0,t:'ink',c:'c9',d:12,k:'Top artists',h:`
+  <h2 class="big r" style="--i:1">${rich(C.modelTitle)}</h2>
+  <div class="top r pop" style="--i:2"><span class="big nm">${esc(ms[0]?.[0]).replace(' ','<br>')}</span><span class="serif pc">${Math.round(ms[0]?.[1]/known*100)}%<small>${nP(ms[0]?.[1])}</small></span></div>
+  <div class="ml">${ms.slice(1,6).map((m,i)=>`<div class="r" style="--i:${3+i}"><i>${i+2}</i><b>${esc(m[0])}</b><span>${fmt(m[1])}</span></div>`).join('')}</div>
+  ${C.modelFoot?`<p class="fine r" style="--i:8;margin-top:.55em">${rich(C.modelFoot)}</p>`:''}
+  <div class="sit r" style="--i:9"><p class="kick">${esc(C.sitTitle)}</p>
+    <p>${rich(C.sit,'bd')}</p>
+    ${D.others.length?`<div class="pbar" aria-hidden="true"><u style="flex:${T.prompts}"></u>${D.others.map(o=>`<u style="flex:${o[1]}"></u>`).join('')}</div>`:''}</div>`});
+// studio
+S.push({if:D.studio.length>2,t:'cobalt',c:'c10',d:15,k:'The promotion',h:`
+  <h2 class="serif r" style="--i:1">${rich(C.studioTitle)}</h2>
+  <div class="hero r pop" style="--i:2"><b class="big">${N(D.studio[0]?.[0])}${esc(D.studio[0]?.[1])}</b><span>${esc(D.studio[0]?.[2])}</span></div>
+  <div class="grid2">${D.studio.slice(1,5).map((x,i)=>`<div class="cell ${i===2?'hi2':''} r pop" style="--i:${3+i}"><b>${N(x[0])}${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('')}</div>
+  ${C.studioFoot?`<p class="ft r" style="--i:8">${rich(C.studioFoot,'serif lg')}</p>`:''}`});
+// vibe
+const V=[...D.vibe].sort((a,b)=>b[1]-a[1]);
+S.push({t:'lime',c:'c11',d:15,k:'Vibe check',h:`
+  <h2 class="big r" style="--i:1">${rich(C.vibeTitle)}</h2>
+  <div class="vb" data-i>${V.map((v,i)=>`<button class="r ${v[1]?'':'low'}" style="--i:${2+i}" data-k="${i}" aria-pressed="false"><span>“${esc(v[0])}”</span><i style="--i:${2+i};width:${v[1]/(V[0][1]||1)*100}%"></i><b>${fmt(v[1])}</b></button>`).join('')}</div>
+  <p class="hint r" style="--i:9;margin-top:.5em" id="vq" aria-live="polite">Tap a row for a prompt that said it.</p>
+  <p class="serif punch r" style="--i:10">${rich(C.vibePunch)}</p>
+  ${C.vibeAside?`<p class="aside r" style="--i:11">${rich(C.vibeAside)}</p>`:''}
+  <div class="tiles len">
+    <div class="tile r" style="--i:12"><b>${Math.round(T.median)}</b><span>words in a typical prompt</span></div>
+    <div class="tile r" style="--i:13"><b>${N(T.tiny)}</b><span>prompts of 3 words or fewer</span></div>
+    <div class="tile r" style="--i:14"><b>${N(T.longest)}</b><span>words in your longest</span></div>
+  </div>`,
+  init(el){const vq=$('#vq'),show=k=>{const q=V[k];$$('.vb button',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));vq.classList.add('q');vq.textContent=q[2]?`> ${q[2]} · ${q[3]}`:q[1]?'> (not one fit to print)':'> (no results)'};
+    $$('.vb button',el).forEach(b=>b.onclick=()=>{show(b.dataset.k);tone(520)})}});
+// plot
+S.push({if:D.plot.length>2,t:'ink',c:'c12',d:22,k:'The plot',h:`
+  <h2 class="big r" style="--i:1">${rich(C.plotTitle)}</h2>
+  <p class="serif sub r" style="--i:2">${esc(C.plotSub)}</p>
+  <div class="tl">${D.plot.map((p,i)=>`<div class="r ${i===D.plot.length-1?'now':''}" style="--i:${3+i*1.6}"><b>${esc(p[0])}</b><p>&gt; ${esc(p[1])}</p></div>`).join('')}</div>
+  <div class="gap"></div>
+  ${C.plotFoot?`<p class="fine r" style="--i:15;margin-top:.9em">${rich(C.plotFoot)}</p>`:''}`});
+// roulette
+S.push({if:R.length>4,t:'pink',c:'c13',hold:1,k:'Prompt roulette',h:`
+  <h2 class="big r" style="--i:1">${rich(C.rouletteTitle)}</h2>
+  <p class="sub r" style="--i:2">${rich(C.rouletteSub)}</p>
+  <div class="slot r" style="--i:3" id="slot"><div class="dots"><i></i><i></i><i></i></div><p id="rp" aria-live="polite">pull the lever</p><small id="rs">${R.length} prompts loaded</small></div>
+  <div class="row"><button class="spinbtn r pop" style="--i:4" id="spin">Spin ✳</button><button class="pill r" style="--i:6" data-go="1">Next <b>→</b></button></div>
+  <p class="fine" id="rc">Spin as many times as you like.</p>`,
+  init(el){let bag=[],busy=false,n=0;const show=x=>{$('#rp').textContent=x[0];$('#rs').textContent=x[1]+' · '+x[2]};
+    $('#spin').onclick=()=>{if(busy)return;busy=true;if(!bag.length)bag=R.map((_,i)=>i).sort(()=>Math.random()-.5);const fin=R[bag.pop()],slot=$('#slot');slot.classList.add('spin');
+      let k=0;const step=()=>{if(!slot.isConnected)return;   // the deck was replayed mid-spin
+        if(k++<(STILL?0:11)){show(R[Math.random()*R.length|0]);S[cur].el===el&&tone(300+k*45,0,.05);setTimeout(step,40+k*k*2.4)}else{show(fin);slot.classList.remove('spin');busy=false;S[cur].el===el&&chord();$('#rc').textContent=`${++n} pulled. ${n<R.length?'Keep spinning.':'That’s all of them.'}`}};step()}}});
+// finale
+const STATS=D.stats.slice(0,6);
+S.push({t:'ink',c:'c14',hold:1,k:`Your ${D.year} persona`,h:`<canvas class="fx" id="fx"></canvas>
+  <div class="card r pop" style="--i:1" id="card">${spark()}
+    <p class="kick">${D.name?esc(D.name)+' · ':''}${D.year} persona</p>
+    <h2 class="big">${esc(C.persona[0])}<br>${esc(C.persona[1])}<em>${esc(C.persona[2])}</em></h2>
+    <p class="serif tag">${C.tag.map(esc).join('<br>')}</p>
+    <dl>${STATS.map(s=>`<div><dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd></div>`).join('')}</dl>
+  </div>
+  <p class="serif bye r" style="--i:4">${esc(C.bye[0])} <span class="b">${esc(C.bye[1])}</span></p>
+  <div class="acts r" style="--i:5" data-i><button class="pri" id="save">Save card ↓</button><button id="again">Replay ↺</button></div>
+  <p class="fine r" style="--i:6">${esc(C.foot)}</p>`,
+  init(el){$('#again').onclick=e=>{e.stopPropagation();goU=e.timeStamp+500;reset()};$('#save').onclick=saveCard},
+  enter(){confetti();chord()}});
+for(let i=S.length;i--;)S[i].if===false&&S.splice(i,1);   // data this person does not have
+S.forEach((s,i)=>{if(s.k)s.h=`<p class="kick r">${String(i).padStart(2,'0')} — ${esc(s.k)}</p>`+s.h});
+
+/* ---------- mount ---------- */
+const deck=$('#deck'),bars=$('#bars'),stage=$('#stage'),chrome=$('#chrome');
+$('#brand').innerHTML=spark()+`<span>Claude Wrapped ${yy}</span>`;
+S.forEach((s,i)=>{const el=document.createElement('section');el.className='s '+s.c;el.dataset.t=s.t;el.inert=true;el.setAttribute('aria-label',`Slide ${i+1} of ${S.length}`);el.innerHTML=s.h;deck.append(el);s.el=el;
+  bars.insertAdjacentHTML('beforeend','<i><b></b></i>')});
+const segs=$$('b',bars);
+// keep the cover title and its year line inside the slide whatever font ends up loading (fallback fonts are wider)
+function fitYear(){const e=$('#yearline');if(!e)return;const h=e.parentElement;h.style.fontSize=e.style.fontSize='';let g=6.3,f=.56;
+  e.style.display='none';while(h.scrollWidth>h.clientWidth&&g>4)h.style.fontSize=(g-=.15)+'em';e.style.display='';
+  while(e.scrollWidth>h.clientWidth&&f>.3)e.style.fontSize=(f-=.02)+'em'}
+
+// long names and headings shrink to the width of the slide; a slide with more text than room shrinks as a whole (everything is in em)
+const shrink=(h,box=h)=>{h.style.fontSize='';const z=parseFloat(getComputedStyle(h).fontSize)/parseFloat(getComputedStyle(h.parentElement).fontSize);let k=1;while(box.scrollWidth>box.clientWidth&&k>.4)h.style.fontSize=z*(k-=.04)+'em'};
+function fitAll(){fitYear();S.forEach(({el},i)=>{let f=1;el.style.fontSize='';$$('h2,.n',el).forEach(h=>shrink(h));$$('.top .nm,.hero b',el).forEach(h=>shrink(h,h.parentElement));
+  while(i&&el.scrollHeight>el.clientHeight+1&&f>.8)el.style.fontSize=(f-=.02)+'em'})}
+
+/* ---------- sound ---------- */
+let AC,snd=false;
+function tone(f,t=0,d=.12,v=.05){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+const chord=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.28));
+const IC={on:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 5.2a4 4 0 010 5.6M12.8 3.4a6.5 6.5 0 010 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',off:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.2 6l3.6 4M14.8 6l-3.6 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  pause:'<svg viewBox="0 0 16 16"><rect x="3.5" y="3" width="3.2" height="10" rx="1"/><rect x="9.3" y="3" width="3.2" height="10" rx="1"/></svg>',play:'<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>'};
+const bsnd=$('#bsnd'),bpause=$('#bpause'),bnext=$('#bnext');
+function setSnd(v){snd=v;bsnd.innerHTML=v?IC.on:IC.off;bsnd.setAttribute('aria-label',v?'Mute sound':'Turn sound on');if(v)chord()}
+bsnd.onclick=()=>setSnd(!snd);setSnd(false);
+
+/* ---------- engine ---------- */
+let cur=-1,paused=false,held=false,hov=0,elapsed=0,last=0;   // hov: 1 = a mouse is reading the clock, which freezes the timer without changing the header; -1 = still there, but Play was pressed
+// "waiting" = a timed slide that has stopped, either paused or because one of its controls was touched; the button then shows Play
+const waiting=()=>paused||held&&!S[cur]?.hold;
+function syncP(){const v=waiting();bpause.innerHTML=v?IC.play:IC.pause;bpause.setAttribute('aria-label',v?'Play':'Pause');bnext.classList.toggle('vh',!v||!!S[cur]?.hold)}
+const stop=()=>{held=true;syncP()};
+bpause.onclick=()=>{if(waiting()){paused=false;held=!!S[cur].hold;if(hov||$('.clock:hover'))hov=-1}else paused=true;syncP()};
+$('#bprev').onclick=()=>go(cur-1);bnext.onclick=e=>{if(e.detail>1&&e.timeStamp<goU)return;goU=e.timeStamp+250;next()};
+function count(el){$$('[data-n]',el).forEach(x=>{const n=+x.dataset.n;if(STILL){x.textContent=fmt(n);return}const t0=performance.now()+450,d=1300;x.textContent='0';
+  (function f(t){const p=Math.min(Math.max((t-t0)/d,0),1);x.textContent=fmt(n*(1-Math.pow(1-p,4)));if(p<1&&S[cur].el===el)requestAnimationFrame(f);else x.textContent=fmt(n)})(performance.now())})}
+function go(i,ox){if(i<0||i>=S.length||i===cur)return;const prev=S[cur],s=S[i];$$('.s.prev',deck).forEach(e=>e.classList.remove('prev'));
+  if(prev){prev.el.classList.remove('on');prev.el.classList.add('prev');prev.el.inert=true;if(prev.el.contains(document.activeElement))document.activeElement.blur()}
+  s.el.inert=false;s.el.style.setProperty('--ox',(ox??(i>cur?82:18))+'%');s.el.classList.remove('on');void s.el.offsetWidth;s.el.classList.add('on');
+  cur=i;elapsed=0;hov=0;held=!!s.hold;syncP();bpause.hidden=!!s.hold;   // nothing to pause on a slide that waits for you
+  $('#sr').textContent=`Slide ${i+1} of ${S.length}: ${$('.kick',s.el)?.textContent.replace(/^\d+ — /,'')||TITLE}`;const cs=getComputedStyle(s.el);chrome.style.setProperty('--fg',cs.getPropertyValue('--fg'));chrome.style.setProperty('--bg',cs.getPropertyValue('--bg'));
+  document.documentElement.style.setProperty('--glow',cs.getPropertyValue('--a'));document.documentElement.style.setProperty('--glow2',cs.getPropertyValue('--b'));
+  segs.forEach((b,k)=>b.style.width=k<i?'100%':'0');count(s.el);s.enter&&s.enter();tone(660,0,.06,.03);
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+const zoomed=()=>(window.visualViewport?.scale||1)>1.01;   // pinch-zoomed in
+function tick(t){const dt=Math.min(t-last,100),s=S[cur];last=t;   // clamped: a hidden tab or a stall must not burn through the slide
+  if(s&&!s.hold&&!paused&&!held&&hov<1&&!STILL&&!stage.dataset.hold&&!document.hidden&&!zoomed()){elapsed+=dt;if(elapsed>=(s.d||10)*1000)go(cur+1)}
+  if(S[cur])segs[cur].style.width=(S[cur].hold||STILL?100:Math.min(elapsed/((S[cur].d||10)*1000)*100,100))+'%';requestAnimationFrame(tick)}
+// Replay: every slide back to its first state (quiz unanswered, roulette refilled)
+function reset(){S.forEach(s=>{s.el.innerHTML=s.h;s.el.classList.remove('done');s.init&&s.init(s.el)});fitAll();paused=false;go(0)}
+// taps: left third = back, rest = forward; press-and-hold freezes the slide; touching a control stops autoplay for that slide
+let longPress=false,lpT,downLive=0,goU=0,pT='';const live=e=>e.target.closest('[data-i],button,a,[role=button]');
+stage.addEventListener('pointerdown',e=>{pT=e.pointerType;longPress=false;if(e.target.closest('.ctl')){downLive=2;return}downLive=live(e)?1:0;if(downLive){stop();return}longPress=false;clearTimeout(lpT);lpT=setTimeout(()=>{longPress=true;stage.dataset.hold=1},260)});
+const up=()=>{clearTimeout(lpT);delete stage.dataset.hold};
+['pointerup','pointercancel','pointerleave'].forEach(n=>stage.addEventListener(n,e=>{e.pointerType==='touch'||up()}));   // a drifting thumb makes the browser cancel the pointer, so on touch the hold ends only when the last finger lifts (next line)
+['touchend','touchcancel'].forEach(n=>addEventListener(n,e=>{e.touches.length||up()},{passive:true}));
+// forward, unless the quiz is still waiting for an answer (then its options shake); taps, the arrow key and every Next button go through here
+function next(ox){const s=S[cur];if(s.lock&&!s.el.classList.contains('done')){const o=$('.opts',s.el);o.classList.remove('shake');void o.offsetWidth;o.classList.add('shake');tone(180,0,.1);return}go(cur+1,ox)}
+stage.addEventListener('click',e=>{const ctl=e.detail>0&&e.target.closest('button,a,[tabindex]');ctl&&!ov.contains(ctl)&&ctl.blur();   // a mouse or touch press leaves no focus behind, so Space keeps meaning pause
+  const s=S[cur],kb=e.detail===0,dl=!kb&&downLive;downLive=0;
+  if(e.timeStamp<goU&&(e.detail>1||pT==='touch'&&e.detail))return;   // the second half of a double-click (or double-tap) on a go button
+  if(e.target.closest('.ctl'))return;
+  if(e.target.closest('[data-go]')){goU=e.timeStamp+500;next();return}
+  if(live(e)||dl){dl===2||stop();return}   // dl: a press that began on a control and was released off it is not a tap (2 = a header button, which does not hold the slide)
+  if(longPress){longPress=false;return}
+  const r=stage.getBoundingClientRect(),x=kb?1:(e.clientX-r.left)/r.width;   // a keyboard click has no position: treat it as forward
+  x<.3&&!s.fwd?go(cur-1,x*100):next(x*100)});
+// story habit: a clear sideways swipe goes on or back too (touch only; the heatmap and the clock keep their own drags)
+let sw=0,t0={x:0,y:0};stage.addEventListener('touchstart',e=>{const t=e.touches[0];t0={x:t.clientX,y:t.clientY};sw=e.touches.length===1&&!e.target.closest('.hm,.clock,.ctl')&&ov.hidden?t0:0},{passive:true});
+stage.addEventListener('touchmove',e=>{const t=e.touches[0];longPress||Math.hypot(t.clientX-t0.x,t.clientY-t0.y)<12||clearTimeout(lpT)},{passive:true});   // a finger that moves before the hold has started is swiping, not holding
+stage.addEventListener('touchend',e=>{const a=sw,t=e.changedTouches[0];sw=0;if(!a||!ov.hidden||zoomed())return;const dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)>(longPress?90:30)&&Math.abs(dx)>2*Math.abs(dy)){longPress=false;dx<0?next():go(cur-1)}},{passive:true});
+deck.addEventListener('focusin',stop);
+const ov=$('#ov'),closeOv=kb=>{ov.hidden=true;deck.inert=chrome.inert=false;kb&&$('#save').focus()};   // focus goes back to Save card after a keyboard close only
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key,onCtl=e.target.closest&&e.target.closest('button,a,[role=button]');
+  if(!ov.hidden){k==='Escape'&&closeOv(1);return}   // the card overlay is modal: nothing behind it reacts
+  if(k==='ArrowRight')next();else if(k==='ArrowLeft')go(cur-1);else if(k===' '&&!onCtl){e.preventDefault();S[cur].hold?cur||next():bpause.click()}   // Space: pause or play; on the cover it starts; on the other waiting slides there is nothing to pause
+  else if(k==='m'||k==='M')setSnd(!snd);else if(k==='Home')go(0);else if(k==='End')go(S.length-1)});
+
+/* ---------- confetti ---------- */
+function confetti(c=$('#fx')){if(STILL)return;const at=cur,r=c.getBoundingClientRect(),x=c.getContext('2d');c.width=r.width*2;c.height=r.height*2;
+  const col=['#E25C2B','#D2F53C','#2B3AF7','#FF86B3','#F6EDDD'],ps=Array.from({length:120},()=>({x:c.width/2,y:c.height*.42,vx:(Math.random()-.5)*26,vy:-Math.random()*30-6,s:6+Math.random()*12,a:Math.random()*6,va:(Math.random()-.5)*.5,c:col[Math.random()*5|0]}));
+  let n=0;(function f(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.75;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(n++<170&&cur===at)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+
+/* ---------- share card: the on-screen persona card redrawn as a 1080x1920 PNG ---------- */
+function drawCard(){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=1080;c.height=1920;
+  const BG="'Bricolage Grotesque','Display Fallback','Helvetica Neue','Bahnschrift','Arial Narrow',sans-serif",MO="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace",SE="'Instrument Serif','Serif Fallback',Georgia,serif",INK='#14100C',CREAM='#F6EDDD',CLAY='#E25C2B';
+  // stretch goes in the font shorthand: assigning ctx.font resets ctx.fontStretch
+  const big=(s,it)=>x.font=`${it?'italic ':''}800 condensed ${s}px ${BG}`,mono=s=>x.font=`700 ${s}px ${MO}`,serif=s=>x.font=`italic 400 ${s}px ${SE}`;
+  const fit=(txt,max,s,set=big)=>{do set(s);while(x.measureText(txt).width>max&&(s-=4)>30);return s};
+  const rr=(X,Y,W,H,r)=>{x.beginPath();x.roundRect(X,Y,W,H,r);x.fill()};
+  x.fillStyle=INK;x.fillRect(0,0,1080,1920);
+  x.fillStyle=CREAM;mono(28);x.fillText(`✳ CLAUDE WRAPPED ${yy}`,80,150);
+  x.save();x.translate(540,860);x.rotate(-.035);x.translate(-540,-860);
+  const [p0,p1,p2]=C.persona.map(p=>p.toUpperCase()),s=Math.min(fit(p0,560,192),fit(p1,700,192),fit(p2,700,192)),y=400+s*2.59,H=y+282+150+72+84-260;
+  x.fillStyle=CLAY;rr(118,288,880,H,64);x.fillStyle=CREAM;rr(90,260,880,H,64);
+  x.save();x.translate(900,300);x.fillStyle=CLAY;RAYS.forEach((L,k)=>{x.save();x.rotate(k/11*Math.PI*2+.2);x.beginPath();x.moveTo(22,-11);x.lineTo(165*L,-17);x.lineTo(165*L,17);x.lineTo(22,11);x.fill();x.restore()});x.beginPath();x.arc(0,0,32,0,7);x.fill();x.restore();
+  x.fillStyle=INK;x.globalAlpha=.75;mono(26);x.fillText(`${D.name?D.name+' · ':''}${D.year} persona`.toUpperCase(),160,380);x.globalAlpha=1;
+  big(s);x.fillText(p0,155,400+s*.85);x.fillText(p1,155,400+s*1.72);
+  big(s,1);x.fillStyle='#2B3AF7';x.fillText(p2,155,400+s*2.59);
+  x.fillStyle=INK;C.tag.forEach((t,i)=>{fit(t,740,62,serif);x.fillText(t,160,y+100+i*72)});
+  x.fillRect(160,y+222,740,3);
+  STATS.forEach((st,i)=>{const cx=160+(i%3)*252,cy=y+282+Math.floor(i/3)*150,v=String(st[1]).toUpperCase();x.globalAlpha=.75;mono(26);x.fillText(st[0].toUpperCase(),cx,cy);x.globalAlpha=1;fit(v,210,70);x.fillText(v,cx,cy+72)});
+  x.restore();
+  x.fillStyle=CREAM;C.bye.forEach((t,i)=>{fit(t,920,74,serif);x.fillStyle=i?'#D2F53C':CREAM;x.fillText(t,80,1630+i*86)});
+  x.fillStyle=CREAM;x.globalAlpha=.6;fit(C.cardFoot,920,24,mono);x.fillText(C.cardFoot,80,1826);x.globalAlpha=1;
+  return c}
+// the font stylesheet loads without blocking, so the card first waits for it, then for the three faces it draws with
+const fontCSS=new Promise(r=>{const l=$('link[rel=stylesheet]');l.media==='all'||l.dataset.err?r():['load','error'].forEach(n=>l.addEventListener(n,r))});let saving=false;
+async function saveCard(){   // never longer than 1.5s in all: a stalled font server must not block the card
+  if(saving)return;saving=true;
+  try{await Promise.race([fontCSS.then(()=>Promise.all(["800 condensed 100px 'Bricolage Grotesque'","italic 400 60px 'Instrument Serif'","700 24px 'JetBrains Mono'"].map(f=>document.fonts.load(f)))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+  saving=false;
+  if(/cardfull/.test(QS)){document.body.replaceChildren(drawCard());return}
+  if(cur!==S.length-1)return;   // left the finale while the fonts were loading
+  const url=drawCard().toDataURL('image/png');$('#ovimg').src=url;$('#ovdl').href=url;ov.hidden=false;deck.inert=chrome.inert=true;$('#ovdl').focus();chord()}
+$('#ovx').onclick=e=>closeOv(!e.detail);
+
+/* ---------- go ---------- */
+S.forEach(s=>s.init&&s.init(s.el));
+fitAll();document.fonts&&(document.fonts.ready.then(fitAll),document.fonts.addEventListener('loadingdone',fitAll));addEventListener('resize',fitAll);
+const fromHash=()=>Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),S.length-1);
+addEventListener('hashchange',()=>{closeOv();go(fromHash())});
+const start=fromHash();
+go(start);requestAnimationFrame(t=>{last=t;tick(t)});
+// ?demo puts the interactive slides in their answered state; ?card opens the saved-card overlay (both for screenshots)
+if(DEMO)setTimeout(()=>{['.c5 .opts button','#spin','.tr button'].forEach(q=>$(q)?.click());held=!!S[cur].hold;syncP()},50);
+if(/card/.test(QS))saveCard();
+</script>
+</body>
+</html>
